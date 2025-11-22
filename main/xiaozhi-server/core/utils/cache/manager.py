@@ -24,7 +24,7 @@ class GlobalCacheManager:
 
     @property
     def logger(self):
-        """延迟初始化 logger 以避免循环导入"""
+        """延迟inicialización logger 以避免循环导入"""
         if self._logger is None:
             from config.logger import setup_logging
 
@@ -40,7 +40,7 @@ class GlobalCacheManager:
     def _get_or_create_cache(
         self, cache_name: str, config: CacheConfig
     ) -> Dict[str, CacheEntry]:
-        """获取或创建缓存空间"""
+        """obtener或创建缓存空间"""
         with self._global_lock:
             if cache_name not in self._caches:
                 self._caches[cache_name] = (
@@ -60,26 +60,26 @@ class GlobalCacheManager:
         ttl: Optional[float] = None,
         namespace: str = "",
     ) -> None:
-        """设置缓存值"""
+        """configurar缓存值"""
         cache_name = self._get_cache_name(cache_type, namespace)
         config = self._configs.get(cache_name) or CacheConfig.for_type(cache_type)
         cache = self._get_or_create_cache(cache_name, config)
 
-        # 使用配置的TTL或传入的TTL
+        # 使用configuración的TTL或传入的TTL
         effective_ttl = ttl if ttl is not None else config.ttl
 
         with self._locks[cache_name]:
             # 创建缓存条目
             entry = CacheEntry(value=value, timestamp=time.time(), ttl=effective_ttl)
 
-            # 处理不同策略
+            # procesamiento不同策略
             if config.strategy in [CacheStrategy.LRU, CacheStrategy.TTL_LRU]:
-                # LRU策略：如果已存在则移动到末尾
+                # LRU策略：如果ya存在则移动到末尾
                 if key in cache:
                     del cache[key]
                 cache[key] = entry
 
-                # 检查大小限制
+                # verificar大小限制
                 if config.max_size and len(cache) > config.max_size:
                     # 移除最旧的条目
                     oldest_key = next(iter(cache))
@@ -89,7 +89,7 @@ class GlobalCacheManager:
             else:
                 cache[key] = entry
 
-                # 检查大小限制
+                # verificar大小限制
                 if config.max_size and len(cache) > config.max_size:
                     # 简单策略：随机移除一个条目
                     victim_key = next(iter(cache))
@@ -102,7 +102,7 @@ class GlobalCacheManager:
     def get(
         self, cache_type: CacheType, key: str, namespace: str = ""
     ) -> Optional[Any]:
-        """获取缓存值"""
+        """obtener缓存值"""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -119,7 +119,7 @@ class GlobalCacheManager:
 
             entry = cache[key]
 
-            # 检查过期
+            # verificar过期
             if entry.is_expired():
                 del cache[key]
                 self._stats["misses"] += 1
@@ -137,7 +137,7 @@ class GlobalCacheManager:
             return entry.value
 
     def delete(self, cache_type: CacheType, key: str, namespace: str = "") -> bool:
-        """删除缓存条目"""
+        """eliminar缓存条目"""
         cache_name = self._get_cache_name(cache_type, namespace)
 
         if cache_name not in self._caches:
@@ -198,7 +198,7 @@ class GlobalCacheManager:
         return deleted_count
 
     def _maybe_cleanup(self, cache_name: str):
-        """定期清理检查"""
+        """定期清理verificar"""
         config = self._configs.get(cache_name)
         if not config:
             return
@@ -209,7 +209,7 @@ class GlobalCacheManager:
             deleted = self._cleanup_expired(cache_name)
             if deleted > 0:
                 self._stats["cleanups"] += 1
-                self.logger.debug(f"清理缓存 {cache_name}: 删除 {deleted} 个过期条目")
+                self.logger.debug(f"Limpieza de caché {cache_name}: {deleted} entradas expiradas eliminadas")
 
 
 # 创建全局缓存管理器实例

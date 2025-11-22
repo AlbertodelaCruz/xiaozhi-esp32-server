@@ -18,10 +18,10 @@ class ToolExecutor(ABC):
 
     @abstractmethod
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取该执行器管理的所有工具"""
+        """obtener该执行器管理的所有工具"""
         pass
 
     @abstractmethod
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定工具"""
+        """verificar是否有指定工具"""
         pass

@@ -117,7 +117,7 @@ def ensure_directories(config):
         try:
             os.makedirs(dir_path, exist_ok=True)
         except PermissionError:
-            print(f"警告：无法创建目录 {dir_path}，请检查写入权限")
+            print(f"Advertencia: No se puede crear el directorio {dir_path}, verifique los permisos de escritura")
 
 
 def merge_configs(default_config, custom_config):

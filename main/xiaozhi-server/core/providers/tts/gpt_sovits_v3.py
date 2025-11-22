@@ -16,7 +16,7 @@ class TTSProvider(TTSProviderBase):
         self.prompt_language = config.get("prompt_language")
         self.text_language = config.get("text_language", "audo")
 
-        # 处理空字符串的情况
+        # procesamiento空字符串的情况
         top_k = config.get("top_k", "15")
         top_p = config.get("top_p", "1.0")
         temperature = config.get("temperature", "1.0")

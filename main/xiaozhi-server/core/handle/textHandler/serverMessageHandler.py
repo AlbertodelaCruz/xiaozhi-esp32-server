@@ -9,17 +9,17 @@ from core.providers.tools.device_mcp import handle_mcp_message
 TAG = __name__
 
 class ServerTextMessageHandler(TextMessageHandler):
-    """MCP消息处理器"""
+    """MCPmensajeprocesamiento器"""
 
     @property
     def message_type(self) -> TextMessageType:
         return TextMessageType.SERVER
 
     async def handle(self, conn, msg_json: Dict[str, Any]) -> None:
-        # 如果配置是从API读取的，则需要验证secret
+        # 如果configuración是从API读取的，则需要验证secret
         if not conn.read_config_from_api:
             return
-        # 获取post请求的secret
+        # obtenerpostsolicitud的secret
         post_secret = msg_json.get("content", {}).get("secret", "")
         secret = conn.config["manager-api"].get("secret", "")
         # 如果secret不匹配，则返回
@@ -34,10 +34,10 @@ class ServerTextMessageHandler(TextMessageHandler):
                 )
             )
             return
-        # 动态更新配置
+        # 动态更新configuración
         if msg_json["action"] == "update_config":
             try:
-                # 更新WebSocketServer的配置
+                # 更新WebSocketServer的configuración
                 if not conn.server:
                     await conn.websocket.send(
                         json.dumps(
@@ -64,7 +64,7 @@ class ServerTextMessageHandler(TextMessageHandler):
                     )
                     return
 
-                # 发送成功响应
+                # enviarexitosamenterespuesta
                 await conn.websocket.send(
                     json.dumps(
                         {
@@ -76,7 +76,7 @@ class ServerTextMessageHandler(TextMessageHandler):
                     )
                 )
             except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"更新配置失败: {str(e)}")
+                conn.logger.bind(tag=TAG).error(f"更新configuraciónfalló: {str(e)}")
                 await conn.websocket.send(
                     json.dumps(
                         {

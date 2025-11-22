@@ -178,7 +178,7 @@ class DoubaoStreamASRTester(BaseASRTester):
                     await ws.close()
 
             except Exception as e:
-                print(f"[豆包ASR] 第{i+1}次测试失败: {str(e)}")
+                print(f"[豆包ASR] 第{i+1}次测试falló: {str(e)}")
                 latencies.append(0)
 
         return self._calculate_result("豆包流式ASR", latencies, test_count)
@@ -254,12 +254,12 @@ class QwenASRFlashTester(BaseASRTester):
         latencies = []
         for i in range(test_count):
             try:
-                # print(f"\n[通义ASR] 开始第 {i+1} 次测试...")
+                # print(f"\n[通义ASR] comenzar第 {i+1} 次测试...")
                 latency = await self._test_single(self.test_audio_files[0])
                 latencies.append(latency)
-                # print(f"[通义ASR] 第{i+1}次成功 延迟: {latency:.3f}s")
+                # print(f"[通义ASR] 第{i+1}次exitosamente 延迟: {latency:.3f}s")
             except Exception as e:
-                # print(f"[通义ASR] 第{i+1}次测试失败: {str(e)}")
+                # print(f"[通义ASR] 第{i+1}次测试falló: {str(e)}")
                 latencies.append(0)
 
         return self._calculate_result("通义千问ASR", latencies, test_count)
@@ -290,7 +290,7 @@ class XunfeiStreamASRTester(BaseASRTester):
             self.asr_config["api_key"], "hmac-sha256", "host date request-line", signature_sha)
         authorization = base64.b64encode(authorization_origin.encode('utf-8')).decode(encoding='utf-8')
 
-        # 将请求的鉴权参数组合为字典
+        # 将solicitud的鉴权参数组合为字典
         v = {
             "authorization": authorization,
             "date": date,
@@ -307,7 +307,7 @@ class XunfeiStreamASRTester(BaseASRTester):
         if not self.asr_config:
             return {"name": "讯飞流式ASR", "latency": 0, "status": "失败: 未配置"}
         
-        # 检查必要的配置参数
+        # verificar必要的configuración参数
         required_keys = ["app_id", "api_key", "api_secret"]
         for key in required_keys:
             if key not in self.asr_config:
@@ -321,12 +321,12 @@ class XunfeiStreamASRTester(BaseASRTester):
                 # 生成认证URL
                 ws_url = self._create_url()
                 
-                # 获取音频数据
+                # obteneraudiodatos
                 audio_data = self.test_audio_files[0]['data']
                 if audio_data.startswith(b'RIFF'):
-                    audio_data = audio_data[44:]  # 跳过WAV文件头
+                    audio_data = audio_data[44:]  # 跳过WAVarchivo头
                 
-                # 识别参数
+                # reconocimiento参数
                 iat_params = {
                     "domain": self.asr_config.get("domain", "slm"),
                     "language": self.asr_config.get("language", "zh_cn"),
@@ -339,7 +339,7 @@ class XunfeiStreamASRTester(BaseASRTester):
                     }
                 }
                 
-                # 准备首帧数据
+                # 准备首帧datos
                 first_frame_data = {
                     "header": {
                         "status": STATUS_FIRST_FRAME,
@@ -357,7 +357,7 @@ class XunfeiStreamASRTester(BaseASRTester):
                     }
                 }
                 
-                # 启动连接并测量时间
+                # iniciarconexión并测量时间
                 start_time = time.time()
                 
                 async with websockets.connect(
@@ -367,31 +367,31 @@ class XunfeiStreamASRTester(BaseASRTester):
                     ping_timeout=None,
                     close_timeout=30,
                 ) as ws:
-                    # 发送首帧数据
+                    # enviar首帧datos
                     await ws.send(json.dumps(first_frame_data, ensure_ascii=False))
-                    print(f"[讯飞ASR] 第{i+1}次测试：已发送首帧，等待响应...")
+                    print(f"[讯飞ASR] 第{i+1}次测试：yaenviar首帧，等待respuesta...")
                     
-                    # 直接等待第一个响应并计算延迟
+                    # 直接等待第一个respuesta并计算延迟
                     # 参考豆包和通义千问的实现方式，简化逻辑
                     response_received = False
                     while not response_received:
                         try:
-                            # 设置较大的超时时间
+                            # configurar较大的timeout时间
                             response = await asyncio.wait_for(ws.recv(), timeout=30.0)
                             
-                            # 收到响应立即计算延迟，不管内容是什么
+                            # 收到respuesta立即计算延迟，不管内容是什么
                             # 这样可以准确测量首包到达时间
                             latency = time.time() - start_time
                             latencies.append(latency)
                             response_received = True
                             
-                            print(f"[讯飞ASR] 第{i+1}次测试：收到首包响应，延迟: {latency:.3f}s")
+                            print(f"[讯飞ASR] 第{i+1}次测试：收到首包respuesta，延迟: {latency:.3f}s")
                             break
                         except asyncio.TimeoutError:
-                            print(f"[讯飞ASR] 第{i+1}次测试：响应超时")
+                            print(f"[讯飞ASR] 第{i+1}次测试：respuestatimeout")
                             raise Exception("获取响应超时")
             except Exception as e:
-                print(f"[讯飞ASR] 第{i+1}次测试失败: {str(e)}")
+                print(f"[讯飞ASR] 第{i+1}次测试falló: {str(e)}")
                 latencies.append(0)
         
         return self._calculate_result("讯飞流式ASR", latencies, test_count)
@@ -405,7 +405,7 @@ class ASRPerformanceSuite:
         try:
             tester = tester_class()
             self.testers.append(tester)
-            print(f"已注册测试器: {tester.config_key}")
+            print(f"ya注册测试器: {tester.config_key}")
         except Exception as e:
             name_map = {
                 "DoubaoStreamASRTester": "豆包流式ASR",
@@ -417,11 +417,11 @@ class ASRPerformanceSuite:
 
     def _print_results(self, test_count):
         if not self.results:
-            print("没有有效的ASR测试结果")
+            print("没有有效的ASR测试resultado")
             return
 
         print(f"\n{'='*60}")
-        print("流式ASR首词响应时间测试结果")
+        print("流式ASR首词respuesta时间测试resultado")
         print(f"{'='*60}")
         print(f"测试次数: 每个ASR服务测试 {test_count} 次")
 
@@ -436,14 +436,14 @@ class ASRPerformanceSuite:
             for r in success_results + failed_results
         ]
 
-        print(tabulate(table_data, headers=["ASR服务", "首词延迟", "状态"], tablefmt="grid"))
+        print(tabulate(table_data, headers=["ASR服务", "首词延迟", "estado"], tablefmt="grid"))
         print("\n测试说明：")
-        print("- 测量从发送请求到接收第一个有效识别文本的时间")
-        print("- 超时控制: DashScope 默认超时，豆包 WebSocket 超时10秒")
-        print("- 排序规则: 成功的按延迟升序，失败的排在后面")
+        print("- 测量从enviarsolicitud到recibir第一个有效reconocimiento文本的时间")
+        print("- timeout控制: DashScope 默认timeout，豆包 WebSocket timeout10秒")
+        print("- 排序规则: exitosamente的按延迟升序，falló的排在后面")
 
     async def run(self, test_count=5):
-        print(f"开始流式ASR首词响应时间测试...")
+        print(f"comenzar流式ASR首词respuesta时间测试...")
         print(f"每个ASR服务测试次数: {test_count}次\n")
 
         self.results = []

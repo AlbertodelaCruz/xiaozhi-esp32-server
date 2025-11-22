@@ -32,7 +32,7 @@ def hass_get_state(conn, entity_id=""):
         ha_response = handle_hass_get_state(conn, entity_id)
         return ActionResponse(Action.REQLLM, ha_response, None)
     except asyncio.TimeoutError:
-        logger.bind(tag=TAG).error("获取Home Assistant状态超时")
+        logger.bind(tag=TAG).error("obtenerHome Assistantestadotimeout")
         return ActionResponse(Action.ERROR, "请求超时", None)
     except Exception as e:
         error_msg = f"执行Home Assistant操作失败"

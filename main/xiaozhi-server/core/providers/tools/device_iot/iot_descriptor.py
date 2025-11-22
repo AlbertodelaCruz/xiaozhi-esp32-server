@@ -35,7 +35,7 @@ class IotDescriptor:
                 method = {}
                 method["description"] = value["description"]
                 method["name"] = key
-                # 检查方法是否有参数
+                # verificar方法是否有参数
                 if "parameters" in value:
                     method["parameters"] = {}
                     for k, v in value["parameters"].items():

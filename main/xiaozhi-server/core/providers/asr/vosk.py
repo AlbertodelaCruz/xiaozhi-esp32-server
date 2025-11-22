@@ -18,7 +18,7 @@ class ASRProvider(ASRProviderBase):
         self.output_dir = config.get("output_dir", "tmp/")
         self.delete_audio_file = delete_audio_file
         
-        # 初始化VOSK模型
+        # inicializaciónVOSKmodelo
         self.model = None
         self.recognizer = None
         self._load_model()
@@ -27,57 +27,57 @@ class ASRProvider(ASRProviderBase):
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _load_model(self):
-        """加载VOSK模型"""
+        """cargarVOSKmodelo"""
         try:
             if not os.path.exists(self.model_path):
                 raise FileNotFoundError(f"VOSK模型路径不存在: {self.model_path}")
                 
-            logger.bind(tag=TAG).info(f"正在加载VOSK模型: {self.model_path}")
+            logger.bind(tag=TAG).info(f"ejecutandocargarVOSKmodelo: {self.model_path}")
             self.model = vosk.Model(self.model_path)
 
-            # 初始化VOSK识别器（采样率必须为16kHz）
+            # inicializaciónVOSKreconocimiento器（采样率必须为16kHz）
             self.recognizer = vosk.KaldiRecognizer(self.model, 16000)
 
-            logger.bind(tag=TAG).info("VOSK模型加载成功")
+            logger.bind(tag=TAG).info("VOSKmodeloCargado exitosamente")
         except Exception as e:
-            logger.bind(tag=TAG).error(f"加载VOSK模型失败: {e}")
+            logger.bind(tag=TAG).error(f"cargarVOSKmodelofalló: {e}")
             raise
 
     async def speech_to_text(
         self, audio_data: List[bytes], session_id: str, audio_format: str = "opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """将vozdatos转换为文本"""
         file_path = None
         try:
-            # 检查模型是否加载成功
+            # verificarmodelo是否Cargado exitosamente
             if not self.model:
-                logger.bind(tag=TAG).error("VOSK模型未加载，无法进行识别")
+                logger.bind(tag=TAG).error("VOSKmodelo未cargar，无法进行reconocimiento")
                 return "", None
 
-            # 解码音频（如果原始格式是Opus）
+            # 解码audio（如果原始格式是Opus）
             if audio_format == "pcm":
                 pcm_data = audio_data
             else:
                 pcm_data = self.decode_opus(audio_data)
                 
             if not pcm_data:
-                logger.bind(tag=TAG).warning("解码后的PCM数据为空，无法进行识别")
+                logger.bind(tag=TAG).warning("解码后的PCMdatos为空，无法进行reconocimiento")
                 return "", None
                 
-            # 合并PCM数据
+            # 合并PCMdatos
             combined_pcm_data = b"".join(pcm_data)
             if len(combined_pcm_data) == 0:
-                logger.bind(tag=TAG).warning("合并后的PCM数据为空")
+                logger.bind(tag=TAG).warning("合并后的PCMdatos为空")
                 return "", None
 
-            # 判断是否保存为WAV文件
+            # 判断是否guardar为WAVarchivo
             if not self.delete_audio_file:
                 file_path = self.save_audio_to_file(pcm_data, session_id)
 
             start_time = time.time()
             
             
-            # 进行识别（VOSK推荐每次送入2000字节的数据）
+            # 进行reconocimiento（VOSK推荐每次送入2000字节的datos）
             chunk_size = 2000
             text_result = ""
             
@@ -89,7 +89,7 @@ class ASRProvider(ASRProviderBase):
                     if text:
                         text_result += text + " "
             
-            # 获取最终结果
+            # obtener最终resultado
             final_result = json.loads(self.recognizer.FinalResult())
             final_text = final_result.get('text', '')
             if final_text:
@@ -102,13 +102,13 @@ class ASRProvider(ASRProviderBase):
             return text_result.strip(), file_path
             
         except Exception as e:
-            logger.bind(tag=TAG).error(f"VOSK语音识别失败: {e}")
+            logger.bind(tag=TAG).error(f"VOSKReconocimiento de voz falló: {e}")
             return "", None
         finally:
-            # 文件清理逻辑
+            # archivo清理逻辑
             if self.delete_audio_file and file_path and os.path.exists(file_path):
                 try:
                     os.remove(file_path)
-                    logger.bind(tag=TAG).debug(f"已删除临时音频文件: {file_path}")
+                    logger.bind(tag=TAG).debug(f"Archivo de audio temporal eliminado: {file_path}")
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"文件删除失败: {file_path} | 错误: {e}")
+                    logger.bind(tag=TAG).error(f"Error al eliminar archivo: {file_path} | error: {e}")

@@ -3,5 +3,6 @@ FROM ghcr.io/xinnan-tech/xiaozhi-esp32-server:server-base
 
 COPY main/xiaozhi-server .
 
-# 启动应用
+CMD ["pip", "install", "edge_tts==7.0.2"]
+
 CMD ["python", "app.py"]

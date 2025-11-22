@@ -24,7 +24,7 @@ class DeviceIoTExecutor(ToolExecutor):
             )
 
         try:
-            # 解析工具名称，获取设备名和操作类型
+            # 解析工具名称，obtener设备名和操作类型
             if tool_name.startswith("get_"):
                 # 查询操作：get_devicename_property
                 parts = tool_name.split("_", 2)
@@ -34,7 +34,7 @@ class DeviceIoTExecutor(ToolExecutor):
 
                     value = await self._get_iot_status(device_name, property_name)
                     if value is not None:
-                        # 处理响应模板
+                        # procesamientorespuesta模板
                         response_success = arguments.get(
                             "response_success", "查询成功：{value}"
                         )
@@ -58,24 +58,24 @@ class DeviceIoTExecutor(ToolExecutor):
                     device_name = parts[0]
                     method_name = parts[1]
 
-                    # 提取控制参数（排除响应参数）
+                    # 提取控制参数（排除respuesta参数）
                     control_params = {
                         k: v
                         for k, v in arguments.items()
                         if k not in ["response_success", "response_failure"]
                     }
 
-                    # 发送IoT控制命令
+                    # enviarIoT控制命令
                     await self._send_iot_command(
                         device_name, method_name, control_params
                     )
 
-                    # 等待状态更新
+                    # 等待estado更新
                     await asyncio.sleep(0.1)
 
                     response_success = arguments.get("response_success", "操作成功")
 
-                    # 处理响应中的占位符
+                    # procesamientorespuesta中的占位符
                     for param_name, param_value in control_params.items():
                         placeholder = "{" + param_name + "}"
                         if placeholder in response_success:
@@ -100,7 +100,7 @@ class DeviceIoTExecutor(ToolExecutor):
             return ActionResponse(action=Action.ERROR, response=response_failure)
 
     async def _get_iot_status(self, device_name: str, property_name: str):
-        """获取IoT设备状态"""
+        """obtenerIoT设备estado"""
         for key, value in self.conn.iot_descriptors.items():
             if key.lower() == device_name.lower():
                 for property_item in value.properties:
@@ -111,7 +111,7 @@ class DeviceIoTExecutor(ToolExecutor):
     async def _send_iot_command(
         self, device_name: str, method_name: str, parameters: Dict[str, Any]
     ):
-        """发送IoT控制命令"""
+        """enviarIoT控制命令"""
         for key, value in self.conn.iot_descriptors.items():
             if key.lower() == device_name.lower():
                 for method in value.methods:
@@ -195,7 +195,7 @@ class DeviceIoTExecutor(ToolExecutor):
                         )
                         required_params.extend(method_info["parameters"].keys())
 
-                    # 添加响应参数
+                    # 添加respuesta参数
                     parameters.update(
                         {
                             "response_success": {
@@ -230,9 +230,9 @@ class DeviceIoTExecutor(ToolExecutor):
                     )
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有设备端IoT工具"""
+        """obtener所有设备端IoT工具"""
         return self.iot_tools.copy()
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的设备端IoT工具"""
+        """verificar是否有指定的设备端IoT工具"""
         return tool_name in self.iot_tools

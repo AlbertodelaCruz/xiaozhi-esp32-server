@@ -7,12 +7,12 @@ logger = setup_logging()
 class LLMProviderBase(ABC):
     @abstractmethod
     def response(self, session_id, dialogue):
-        """LLM response generator"""
+        """Generador de respuestas LLM"""
         pass
 
     def response_no_stream(self, system_prompt, user_prompt, **kwargs):
         try:
-            # 构造对话格式
+            # Construir formato de diálogo
             dialogue = [
                 {"role": "system", "content": system_prompt},
                 {"role": "user", "content": user_prompt}
@@ -23,17 +23,17 @@ class LLMProviderBase(ABC):
             return result
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"Error in Ollama response generation: {e}")
-            return "【LLM服务响应异常】"
+            logger.bind(tag=TAG).error(f"Error en la generación de respuesta Ollama: {e}")
+            return "【Servicio LLM respondió con error】"
     
     def response_with_functions(self, session_id, dialogue, functions=None):
         """
-        Default implementation for function calling (streaming)
-        This should be overridden by providers that support function calls
+        Implementación predeterminada para llamadas a funciones (streaming)
+        Esto debe ser sobrescrito por proveedores que soporten llamadas a funciones
 
-        Returns: generator that yields either text tokens or a special function call token
+        Retorna: generador que produce tokens de texto o un token especial de llamada a función
         """
-        # For providers that don't support functions, just return regular response
+        # Para proveedores que no soportan funciones, solo retornar respuesta regular
         for token in self.response(session_id, dialogue):
             yield token, None
 

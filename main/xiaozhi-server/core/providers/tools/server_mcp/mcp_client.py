@@ -24,10 +24,10 @@ TAG = __name__
 
 
 class ServerMCPClient:
-    """服务端MCP客户端，用于连接和管理MCP服务"""
+    """服务端MCP客户端，用于conexión和管理MCP服务"""
 
     def __init__(self, config: Dict[str, Any]):
-        """初始化服务端MCP客户端
+        """inicialización服务端MCP客户端
 
         Args:
             config: MCP服务配置字典
@@ -51,7 +51,7 @@ class ServerMCPClient:
              logging_callback: LoggingFnT | None = None,
              message_handler: MessageHandlerFnT | None = None,
              client_info: Implementation | None = None):
-        """初始化MCP客户端连接"""
+        """inicializaciónMCP客户端conexión"""
         if self._worker_task:
             return
 
@@ -79,12 +79,12 @@ class ServerMCPClient:
         try:
             await asyncio.wait_for(self._worker_task, timeout=20)
         except (asyncio.TimeoutError, Exception) as e:
-            self.logger.bind(tag=TAG).error(f"服务端MCP客户端关闭错误: {e}")
+            self.logger.bind(tag=TAG).error(f"服务端MCP客户端关闭error: {e}")
         finally:
             self._worker_task = None
 
     def has_tool(self, name: str) -> bool:
-        """检查是否包含指定工具
+        """verificar是否包含指定工具
 
         Args:
             name: 工具名称
@@ -95,7 +95,7 @@ class ServerMCPClient:
         return name in self.tools_dict
 
     def get_available_tools(self) -> List[Dict[str, Any]]:
-        """获取所有可用工具的定义
+        """obtener所有可用工具的定义
 
         Returns:
             List[Dict[str, Any]]: 工具定义列表
@@ -142,24 +142,24 @@ class ServerMCPClient:
         return await asyncio.wrap_future(fut)
 
     def is_connected(self) -> bool:
-        """检查MCP客户端是否连接正常
+        """verificarMCP客户端是否conexión正常
 
         Returns:
             bool: 如果客户端已连接并正常工作，返回True，否则返回False
         """
-        # 检查工作任务是否存在
+        # verificar工作任务是否存在
         if self._worker_task is None:
             return False
 
-        # 检查工作任务是否已经完成或取消
+        # verificar工作任务是否ya经完成或取消
         if self._worker_task.done():
             return False
 
-        # 检查会话是否存在
+        # verificar会话是否存在
         if self.session is None:
             return False
 
-        # 所有检查都通过，连接正常
+        # 所有verificar都通过，conexión正常
         return True
 
     async def _worker(self, read_timeout_seconds: timedelta | None = None,
@@ -196,7 +196,7 @@ class ServerMCPClient:
                     # TODO 兼容旧版本
                     if "API_ACCESS_TOKEN" in self.config:
                         headers["Authorization"] = f"Bearer {self.config['API_ACCESS_TOKEN']}"
-                        self.logger.bind(tag=TAG).warning(f"你正在使用旧过时的配置 API_ACCESS_TOKEN ，请在.mcp_server_settings.json中将API_ACCESS_TOKEN直接设置在headers中，例如 'Authorization': 'Bearer API_ACCESS_TOKEN'")
+                        self.logger.bind(tag=TAG).warning(f"你ejecutando使用旧过时的configuración API_ACCESS_TOKEN ，请在.mcp_server_settings.json中将API_ACCESS_TOKEN直接configurar在headers中，例如 'Authorization': 'Bearer API_ACCESS_TOKEN'")
                    
                     # 根据transport类型选择不同的客户端，默认为SSE
                     transport_type = self.config.get("transport", "sse")
@@ -243,7 +243,7 @@ class ServerMCPClient:
                 )
                 await self.session.initialize()
 
-                # 获取工具
+                # obtener工具
                 self.tools = (await self.session.list_tools()).tools
                 for t in self.tools:
                     sanitized = sanitize_tool_name(t.name)
@@ -256,6 +256,6 @@ class ServerMCPClient:
                 await self._shutdown_evt.wait()
 
             except Exception as e:
-                self.logger.bind(tag=TAG).error(f"服务端MCP客户端工作协程错误: {e}")
+                self.logger.bind(tag=TAG).error(f"服务端MCP客户端工作协程error: {e}")
                 self._ready_evt.set()
                 raise

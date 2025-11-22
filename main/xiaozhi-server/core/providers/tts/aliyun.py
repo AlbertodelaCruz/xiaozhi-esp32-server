@@ -41,9 +41,9 @@ class AccessToken:
             "Timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "Version": "2019-02-28",
         }
-        # 构造规范化的请求字符串
+        # 构造规范化的solicitud字符串
         query_string = AccessToken._encode_dict(parameters)
-        # print('规范化的请求字符串: %s' % query_string)
+        # print('规范化的solicitud字符串: %s' % query_string)
         # 构造待签名字符串
         string_to_sign = (
             "GET"
@@ -70,7 +70,7 @@ class AccessToken:
             query_string,
         )
         # print('url: %s' % full_url)
-        # 提交HTTP GET请求
+        # 提交HTTP GETsolicitud
         response = requests.get(full_url)
         if response.ok:
             root_obj = response.json()
@@ -117,7 +117,7 @@ class TTSProvider(TTSProviderBase):
         self.header = {"Content-Type": "application/json"}
 
         if self.access_key_id and self.access_key_secret:
-            # 使用密钥对生成临时token
+            # 使用密钥对生成temporaltoken
             self._refresh_token()
         else:
             # 直接使用预生成的长期token
@@ -134,7 +134,7 @@ class TTSProvider(TTSProviderBase):
                 raise ValueError("无法获取有效的Token过期时间")
 
             try:
-                # 统一转换为字符串处理
+                # 统一转换为字符串procesamiento
                 expire_str = str(expire_time_str).strip()
 
                 if expire_str.isdigit():
@@ -152,20 +152,20 @@ class TTSProvider(TTSProviderBase):
             raise ValueError("无法获取有效的访问Token")
 
     def _is_token_expired(self):
-        """检查Token是否过期"""
+        """verificarToken是否过期"""
         if not self.expire_time:
             return False  # 长期Token不过期
         # 新增调试日志
         # current_time = time.time()
         # remaining = self.expire_time - current_time
-        # print(f"Token过期检查: 当前时间 {datetime.fromtimestamp(current_time)} | "
+        # print(f"Token过期verificar: actual时间 {datetime.fromtimestamp(current_time)} | "
         #              f"过期时间 {datetime.fromtimestamp(self.expire_time)} | "
         #              f"剩余 {remaining:.2f}秒")
         return time.time() > self.expire_time
 
     async def text_to_speak(self, text, output_file):
         if self._is_token_expired():
-            logger.warning("Token已过期，正在自动刷新...")
+            logger.warning("Tokenya过期，ejecutando自动刷新...")
             self._refresh_token()
         request_json = {
             "appkey": self.appkey,
@@ -184,12 +184,12 @@ class TTSProvider(TTSProviderBase):
             resp = requests.post(
                 self.api_url, json.dumps(request_json), headers=self.header
             )
-            if resp.status_code == 401:  # Token过期特殊处理
+            if resp.status_code == 401:  # Token过期特殊procesamiento
                 self._refresh_token()
                 resp = requests.post(
                     self.api_url, json.dumps(request_json), headers=self.header
                 )
-            # 检查返回请求数据的mime类型是否是audio/***，是则保存到指定路径下；返回的是binary格式的
+            # verificar返回solicituddatos的mime类型是否是audio/***，是则guardar到指定ruta下；返回的是binary格式的
             if resp.headers["Content-Type"].startswith("audio/"):
                 if output_file:
                     with open(output_file, "wb") as f:

@@ -11,7 +11,7 @@ from tabulate import tabulate
 from core.utils.llm import create_instance as create_llm_instance
 from config.settings import load_config
 
-# 设置全局日志级别为 WARNING，抑制 INFO 级别日志
+# configurar全局日志级别为 WARNING，抑制 INFO 级别日志
 logging.basicConfig(level=logging.WARNING)
 
 description = "大语言模型性能测试"
@@ -35,7 +35,7 @@ class LLMPerformanceTester:
         self.results = {}
 
     def _load_system_prompt(self) -> str:
-        """加载系统提示词"""
+        """cargar系统提示词"""
         try:
             prompt_file = os.path.join(
                 os.path.dirname(os.path.dirname(__file__)), self.config.get("prompt_template", "agent-base-prompt.txt")
@@ -57,11 +57,11 @@ class LLMPerformanceTester:
                 content = content.replace("{{weather_info}}", "今天晴，25-32℃")
                 return content
         except Exception as e:
-            print(f"无法加载系统提示词文件: {e}")
+            print(f"无法cargar系统提示词archivo: {e}")
             return "你是小智，一个聪明可爱的AI助手。请用温暖友善的语气回复用户。"
 
     def _collect_response_sync(self, llm, messages, llm_name, sentence_start):
-        """同步收集响应数据的辅助方法"""
+        """同步收集respuestadatos的辅助方法"""
         chunks = []
         first_token_received = False
         first_token_time = None
@@ -71,19 +71,19 @@ class LLMPerformanceTester:
             chunk_count = 0
             for chunk in response_generator:
                 chunk_count += 1
-                # 每处理一定数量的chunk就检查一下是否应该中断
+                # 每procesamiento一定数量的chunk就verificar一下是否应该中断
                 if chunk_count % 10 == 0:
-                    # 通过检查当前线程是否被标记为中断来提前退出
+                    # 通过verificaractual线程是否被标记为中断来提前退出
                     import threading
 
                     if (
                         threading.current_thread().ident
                         != threading.main_thread().ident
                     ):
-                        # 如果不是主线程，检查是否应该停止
+                        # 如果不是主线程，verificar是否应该detener
                         pass
 
-                # 检查chunk是否包含错误信息
+                # verificarchunk是否包含error信息
                 chunk_str = str(chunk)
                 if (
                     "异常" in chunk_str
@@ -91,8 +91,8 @@ class LLMPerformanceTester:
                     or "502" in chunk_str.lower()
                 ):
                     error_msg = chunk_str.lower()
-                    print(f"{llm_name} 响应包含错误信息: {error_msg}")
-                    # 抛出一个包含错误信息的异常
+                    print(f"{llm_name} respuesta包含error信息: {error_msg}")
+                    # 抛出一个包含error信息的异常
                     raise Exception(chunk_str)
 
                 if not first_token_received and chunk.strip() != "":
@@ -101,10 +101,10 @@ class LLMPerformanceTester:
                     print(f"{llm_name} 首个 Token: {first_token_time:.3f}s")
                 chunks.append(chunk)
         except Exception as e:
-            # 更详细的错误信息
+            # 更详细的error信息
             error_msg = str(e).lower()
-            print(f"{llm_name} 响应收集异常: {error_msg}")
-            # 对于502错误或网络错误，直接抛出异常让上层处理
+            print(f"{llm_name} respuesta收集异常: {error_msg}")
+            # 对于502error或网络error，直接抛出异常让上层procesamiento
             if (
                 "502" in error_msg
                 or "bad gateway" in error_msg
@@ -113,18 +113,18 @@ class LLMPerformanceTester:
                 or "错误" in str(e)
             ):
                 raise e
-            # 对于其他错误，可以返回部分结果
+            # 对于其他error，可以返回部分resultado
             return chunks, first_token_time
 
         return chunks, first_token_time
 
     async def _check_ollama_service(self, base_url: str, model_name: str) -> bool:
-        """异步检查 Ollama 服务状态"""
+        """异步verificar Ollama 服务estado"""
         async with aiohttp.ClientSession() as session:
             try:
                 async with session.get(f"{base_url}/api/version") as response:
                     if response.status != 200:
-                        print(f"Ollama 服务未启动或无法访问: {base_url}")
+                        print(f"Ollama 服务未iniciar或无法访问: {base_url}")
                         return False
                 async with session.get(f"{base_url}/api/tags") as response:
                     if response.status == 200:
@@ -136,11 +136,11 @@ class LLMPerformanceTester:
                             )
                             return False
                     else:
-                        print("无法获取 Ollama 模型列表")
+                        print("无法obtener Ollama modelo列表")
                         return False
                 return True
             except Exception as e:
-                print(f"无法连接到 Ollama 服务: {str(e)}")
+                print(f"无法conexión到 Ollama 服务: {str(e)}")
                 return False
 
     async def _test_single_sentence(
@@ -148,22 +148,22 @@ class LLMPerformanceTester:
     ) -> Optional[Dict]:
         """测试单个句子的性能"""
         try:
-            print(f"{llm_name} 开始测试: {sentence[:20]}...")
+            print(f"{llm_name} comenzar测试: {sentence[:20]}...")
             sentence_start = time.time()
             first_token_received = False
             first_token_time = None
 
-            # 构建包含系统提示词的消息
+            # 构建包含系统提示词的mensaje
             messages = [
                 {"role": "system", "content": self.system_prompt},
                 {"role": "user", "content": sentence},
             ]
 
-            # 使用asyncio.wait_for进行超时控制
+            # 使用asyncio.wait_for进行timeout控制
             try:
                 loop = asyncio.get_event_loop()
                 with concurrent.futures.ThreadPoolExecutor() as executor:
-                    # 创建响应收集任务
+                    # 创建respuesta收集任务
                     future = executor.submit(
                         self._collect_response_sync,
                         llm,
@@ -172,16 +172,16 @@ class LLMPerformanceTester:
                         sentence_start,
                     )
 
-                    # 使用asyncio.wait_for实现超时控制
+                    # 使用asyncio.wait_for实现timeout控制
                     try:
                         response_chunks, first_token_time = await asyncio.wait_for(
                             asyncio.wrap_future(future), timeout=10.0
                         )
                     except asyncio.TimeoutError:
-                        print(f"{llm_name} 测试超时（10秒），跳过")
+                        print(f"{llm_name} 测试timeout（10秒），跳过")
                         # 强制取消future
                         future.cancel()
-                        # 等待一小段时间确保线程池任务能够响应取消
+                        # 等待一小段时间确保线程池任务能够respuesta取消
                         try:
                             await asyncio.wait_for(
                                 asyncio.wrap_future(future), timeout=1.0
@@ -196,11 +196,11 @@ class LLMPerformanceTester:
                         return None
 
             except Exception as timeout_error:
-                print(f"{llm_name} 处理异常: {timeout_error}")
+                print(f"{llm_name} procesamiento异常: {timeout_error}")
                 return None
 
             response_time = time.time() - sentence_start
-            print(f"{llm_name} 完成响应: {response_time:.3f}s")
+            print(f"{llm_name} 完成respuesta: {response_time:.3f}s")
 
             return {
                 "name": llm_name,
@@ -210,31 +210,31 @@ class LLMPerformanceTester:
             }
         except Exception as e:
             error_msg = str(e).lower()
-            # 检查是否为502错误或网络错误
+            # verificar是否为502error或网络error
             if (
                 "502" in error_msg
                 or "bad gateway" in error_msg
                 or "error code: 502" in error_msg
             ):
-                print(f"{llm_name} 遇到502错误，跳过测试")
+                print(f"{llm_name} 遇到502error，跳过测试")
                 return {
                     "name": llm_name,
                     "type": "llm",
                     "errors": 1,
                     "error_type": "502网络错误",
                 }
-            print(f"{llm_name} 句子测试失败: {str(e)}")
+            print(f"{llm_name} 句子测试falló: {str(e)}")
             return None
 
     async def _test_llm(self, llm_name: str, config: Dict) -> Dict:
         """异步测试单个 LLM 性能"""
         try:
-            # 对于 Ollama，跳过 api_key 检查并进行特殊处理
+            # 对于 Ollama，跳过 api_key verificar并进行特殊procesamiento
             if llm_name == "Ollama":
                 base_url = config.get("base_url", "http://localhost:11434")
                 model_name = config.get("model_name")
                 if not model_name:
-                    print("Ollama 未配置 model_name")
+                    print("Ollama 未configuración model_name")
                     return {
                         "name": llm_name,
                         "type": "llm",
@@ -253,7 +253,7 @@ class LLMPerformanceTester:
                 if "api_key" in config and any(
                     x in config["api_key"] for x in ["你的", "placeholder", "sk-xxx"]
                 ):
-                    print(f"跳过未配置的 LLM: {llm_name}")
+                    print(f"跳过未configuración的 LLM: {llm_name}")
                     return {
                         "name": llm_name,
                         "type": "llm",
@@ -261,7 +261,7 @@ class LLMPerformanceTester:
                         "error_type": "配置错误",
                     }
 
-            # 获取实际类型（兼容旧配置）
+            # obtener实际类型（兼容旧configuración）
             module_type = config.get("type", llm_name)
             llm = create_llm_instance(module_type, config)
 
@@ -277,12 +277,12 @@ class LLMPerformanceTester:
                     self._test_single_sentence(llm_name, llm, sentence)
                 )
 
-            # 并发执行所有句子测试，并处理可能的异常
+            # 并发执行所有句子测试，并procesamiento可能的异常
             sentence_results = await asyncio.gather(
                 *sentence_tasks, return_exceptions=True
             )
 
-            # 处理结果，过滤掉异常和None值
+            # procesamientoresultado，过滤掉异常和None值
             valid_results = []
             for result in sentence_results:
                 if isinstance(result, dict) and result is not None:
@@ -290,7 +290,7 @@ class LLMPerformanceTester:
                 elif isinstance(result, Exception):
                     error_msg = str(result).lower()
                     if "502" in error_msg or "bad gateway" in error_msg:
-                        print(f"{llm_name} 遇到502错误，跳过该句子测试")
+                        print(f"{llm_name} 遇到502error，跳过该句子测试")
                         return {
                             "name": llm_name,
                             "type": "llm",
@@ -301,7 +301,7 @@ class LLMPerformanceTester:
                         print(f"{llm_name} 句子测试异常: {result}")
 
             if not valid_results:
-                print(f"{llm_name} 无有效数据，可能遇到网络问题或配置错误")
+                print(f"{llm_name} 无有效datos，可能遇到网络问题或configuraciónerror")
                 return {
                     "name": llm_name,
                     "type": "llm",
@@ -309,8 +309,8 @@ class LLMPerformanceTester:
                     "error_type": "网络错误",
                 }
 
-            # 检查有效结果数量，如果太少则认为测试失败
-            if len(valid_results) < len(test_sentences) * 0.3:  # 至少要有30%的成功率
+            # verificar有效resultado数量，如果太少则认为测试falló
+            if len(valid_results) < len(test_sentences) * 0.3:  # 至少要有30%的exitosamente率
                 print(
                     f"{llm_name} 成功测试句子过少({len(valid_results)}/{len(test_sentences)})，可能网络不稳定或接口有问题"
                 )
@@ -328,7 +328,7 @@ class LLMPerformanceTester:
             ]
             response_times = [r["response_time"] for r in valid_results]
 
-            # 过滤异常数据（超出3个标准差的数据）
+            # 过滤异常datos（超出3个标准差的datos）
             if len(response_times) > 1:
                 mean = statistics.mean(response_times)
                 stdev = statistics.stdev(response_times)
@@ -351,9 +351,9 @@ class LLMPerformanceTester:
         except Exception as e:
             error_msg = str(e).lower()
             if "502" in error_msg or "bad gateway" in error_msg:
-                print(f"LLM {llm_name} 遇到502错误，跳过测试")
+                print(f"LLM {llm_name} 遇到502error，跳过测试")
             else:
-                print(f"LLM {llm_name} 测试失败: {str(e)}")
+                print(f"LLM {llm_name} 测试falló: {str(e)}")
             error_type = "网络错误"
             if "timeout" in str(e).lower():
                 error_type = "超时连接"
@@ -365,25 +365,25 @@ class LLMPerformanceTester:
             }
 
     def _print_results(self):
-        """打印测试结果"""
+        """打印测试resultado"""
         print("\n" + "=" * 50)
-        print("LLM 性能测试结果")
+        print("LLM 性能测试resultado")
         print("=" * 50)
 
         if not self.results:
-            print("没有可用的测试结果")
+            print("没有可用的测试resultado")
             return
 
         headers = ["模型名称", "平均响应时间(s)", "首Token时间(s)", "成功率", "状态"]
         table_data = []
 
-        # 收集所有数据并分类
+        # 收集所有datos并分类
         valid_results = []
         error_results = []
 
         for name, data in self.results.items():
             if data["errors"] == 0:
-                # 正常结果
+                # 正常resultado
                 avg_response = f"{data['avg_response']:.3f}"
                 avg_first_token = (
                     f"{data['avg_first_token']:.3f}"
@@ -393,7 +393,7 @@ class LLMPerformanceTester:
                 success_rate = data.get("success_rate", "N/A")
                 status = "✅ 正常"
 
-                # 保存用于排序的值
+                # guardar用于排序的值
                 first_token_value = (
                     data["avg_first_token"]
                     if data["avg_first_token"] > 0
@@ -411,12 +411,12 @@ class LLMPerformanceTester:
                     }
                 )
             else:
-                # 错误结果
+                # errorresultado
                 avg_response = "-"
                 avg_first_token = "-"
                 success_rate = "0/5"
 
-                # 获取具体错误类型
+                # obtener具体error类型
                 error_type = data.get("error_type", "网络错误")
                 status = f"❌ {error_type}"
 
@@ -427,7 +427,7 @@ class LLMPerformanceTester:
         # 按首Token时间升序排序
         valid_results.sort(key=lambda x: x["sort_key"])
 
-        # 将排序后的有效结果转换为表格数据
+        # 将排序后的有效resultado转换为表格datos
         for result in valid_results:
             table_data.append(
                 [
@@ -439,20 +439,20 @@ class LLMPerformanceTester:
                 ]
             )
 
-        # 将错误结果添加到表格数据末尾
+        # 将errorresultado添加到表格datos末尾
         table_data.extend(error_results)
 
         print(tabulate(table_data, headers=headers, tablefmt="grid"))
         print("\n测试说明:")
         print("- 测试内容：包含完整系统提示词的智能体对话场景")
-        print("- 超时控制：单个请求最大等待时间为10秒")
-        print("- 错误处理：自动跳过502错误和网络异常的模型")
-        print("- 成功率：成功响应的句子数量/总测试句子数量")
+        print("- timeout控制：单个solicitud最大等待时间为10秒")
+        print("- errorprocesamiento：自动跳过502error和网络异常的modelo")
+        print("- exitosamente率：exitosamenterespuesta的句子数量/总测试句子数量")
         print("\n测试完成！")
 
     async def run(self):
         """执行全量异步测试"""
-        print("开始筛选可用 LLM 模块...")
+        print("comenzar筛选可用 LLM 模块...")
 
         # 创建所有测试任务
         all_tasks = []
@@ -460,25 +460,25 @@ class LLMPerformanceTester:
         # LLM 测试任务
         if self.config.get("LLM") is not None:
             for llm_name, config in self.config.get("LLM", {}).items():
-                # 检查配置有效性
+                # verificarconfiguración有效性
                 if llm_name == "CozeLLM":
                     if any(x in config.get("bot_id", "") for x in ["你的"]) or any(
                         x in config.get("user_id", "") for x in ["你的"]
                     ):
-                        print(f"LLM {llm_name} 未配置 bot_id/user_id，已跳过")
+                        print(f"LLM {llm_name} 未configuración bot_id/user_id，ya跳过")
                         continue
                 elif "api_key" in config and any(
                     x in config["api_key"] for x in ["你的", "placeholder", "sk-xxx"]
                 ):
-                    print(f"LLM {llm_name} 未配置 api_key，已跳过")
+                    print(f"LLM {llm_name} 未configuración api_key，ya跳过")
                     continue
 
-                # 对于 Ollama，先检查服务状态
+                # 对于 Ollama，先verificar服务estado
                 if llm_name == "Ollama":
                     base_url = config.get("base_url", "http://localhost:11434")
                     model_name = config.get("model_name")
                     if not model_name:
-                        print("Ollama 未配置 model_name")
+                        print("Ollama 未configuración model_name")
                         continue
 
                     if not await self._check_ollama_service(base_url, model_name):
@@ -488,15 +488,15 @@ class LLMPerformanceTester:
                 all_tasks.append(self._test_llm(llm_name, config))
 
         print(f"\n找到 {len(all_tasks)} 个可用 LLM 模块")
-        print("\n开始并发测试所有模块...\n")
+        print("\ncomenzar并发测试所有模块...\n")
 
-        # 并发执行所有测试任务，但为每个任务设置独立超时
+        # 并发执行所有测试任务，但为每个任务configurar独立timeout
         async def test_with_timeout(task, timeout=30):
-            """为每个测试任务添加超时保护"""
+            """为每个测试任务添加timeout保护"""
             try:
                 return await asyncio.wait_for(task, timeout=timeout)
             except asyncio.TimeoutError:
-                print(f"测试任务超时（{timeout}秒），跳过")
+                print(f"测试任务timeout（{timeout}秒），跳过")
                 return {
                     "name": "Unknown",
                     "type": "llm",
@@ -512,25 +512,25 @@ class LLMPerformanceTester:
                     "error_type": "网络错误",
                 }
 
-        # 为每个任务包装超时保护
+        # 为每个任务包装timeout保护
         protected_tasks = [test_with_timeout(task) for task in all_tasks]
 
         # 并发执行所有测试任务
         all_results = await asyncio.gather(*protected_tasks, return_exceptions=True)
 
-        # 处理结果
+        # procesamientoresultado
         for result in all_results:
             if isinstance(result, dict):
                 if result.get("errors") == 0:
                     self.results[result["name"]] = result
                 else:
-                    # 即使有错误也记录，用于显示失败状态
+                    # 即使有error也记录，用于显示fallóestado
                     if result.get("name") != "Unknown":
                         self.results[result["name"]] = result
             elif isinstance(result, Exception):
-                print(f"测试结果处理异常: {str(result)}")
+                print(f"测试resultadoprocesamiento异常: {str(result)}")
 
-        # 打印结果
+        # 打印resultado
         print("\n生成测试报告...")
         self._print_results()
 

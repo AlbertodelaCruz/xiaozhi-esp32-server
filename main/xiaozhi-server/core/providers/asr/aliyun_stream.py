@@ -76,19 +76,19 @@ class ASRProvider(ASRProviderBase):
         self.asr_ws = None
         self.forward_task = None
         self.is_processing = False
-        self.server_ready = False  # 服务器准备状态
+        self.server_ready = False  # Estado de preparación del servidor
 
-        # 基础配置
+        # Configuración básica
         self.access_key_id = config.get("access_key_id")
         self.access_key_secret = config.get("access_key_secret")
         self.appkey = config.get("appkey")
         self.token = config.get("token")
         self.host = config.get("host", "nls-gateway-cn-shanghai.aliyuncs.com")
-        # 如果配置的是内网地址（包含-internal.aliyuncs.com），则使用ws协议，默认是wss协议
+        # Si la dirección configurada es interna (contiene -internal.aliyuncs.com), usar protocolo ws, por defecto es wss
         if "-internal." in self.host:
             self.ws_url = f"ws://{self.host}/ws/v1"
         else:
-            # 默认使用wss协议
+            # Usar protocolo wss por defecto
             self.ws_url = f"wss://{self.host}/ws/v1"
 
         self.max_sentence_silence = config.get("max_sentence_silence")
@@ -98,14 +98,14 @@ class ASRProvider(ASRProviderBase):
 
         self.task_id = uuid.uuid4().hex
 
-        # Token管理
+        # Gestión de Token
         if self.access_key_id and self.access_key_secret:
             self._refresh_token()
         elif not self.token:
             raise ValueError("必须提供access_key_id+access_key_secret或者直接提供token")
 
     def _refresh_token(self):
-        """刷新Token"""
+        """Refrescar Token"""
         self.token, expire_time_str = AccessToken.create_token(self.access_key_id, self.access_key_secret)
         if not self.token:
             raise ValueError("无法获取有效的访问Token")
@@ -121,30 +121,30 @@ class ASRProvider(ASRProviderBase):
             self.expire_time = None
 
     def _is_token_expired(self):
-        """检查Token是否过期"""
+        """Verificar si el Token ha expirado"""
         return self.expire_time and time.time() > self.expire_time
 
     async def open_audio_channels(self, conn):
         await super().open_audio_channels(conn)
 
     async def receive_audio(self, conn, audio, audio_have_voice):
-        # 初始化音频缓存
+        # Inicializar caché de audio
         if not hasattr(conn, 'asr_audio_for_voiceprint'):
             conn.asr_audio_for_voiceprint = []
-        
-        # 存储音频数据
+
+        # Almacenar datos de audio
         if audio:
             conn.asr_audio_for_voiceprint.append(audio)
         
         conn.asr_audio.append(audio)
         conn.asr_audio = conn.asr_audio[-10:]
 
-        # 只在有声音且没有连接时建立连接
+        # Solo establecer conexión cuando hay sonido y no hay conexión activa
         if audio_have_voice and not self.is_processing:
             try:
                 await self._start_recognition(conn)
             except Exception as e:
-                logger.bind(tag=TAG).error(f"开始识别失败: {str(e)}")
+                logger.bind(tag=TAG).error(f"Error al iniciar reconocimiento: {str(e)}")
                 await self._cleanup(conn)
                 return
 
@@ -153,15 +153,15 @@ class ASRProvider(ASRProviderBase):
                 pcm_frame = self.decoder.decode(audio, 960)
                 await self.asr_ws.send(pcm_frame)
             except Exception as e:
-                logger.bind(tag=TAG).warning(f"发送音频失败: {str(e)}")
+                logger.bind(tag=TAG).warning(f"Error al enviar audio: {str(e)}")
                 await self._cleanup(conn)
 
     async def _start_recognition(self, conn):
-        """开始识别会话"""
+        """Iniciar sesión de reconocimiento"""
         if self._is_token_expired():
             self._refresh_token()
-        
-        # 建立连接
+
+        # Establecer conexión
         headers = {"X-NLS-Token": self.token}
         self.asr_ws = await websockets.connect(
             self.ws_url,
@@ -174,13 +174,13 @@ class ASRProvider(ASRProviderBase):
 
         self.task_id = uuid.uuid4().hex
 
-        logger.bind(tag=TAG).debug(f"WebSocket连接建立成功, task_id: {self.task_id}")
+        logger.bind(tag=TAG).debug(f"Conexión WebSocket establecida exitosamente, task_id: {self.task_id}")
 
         self.is_processing = True
-        self.server_ready = False  # 重置服务器准备状态
+        self.server_ready = False  # Reiniciar estado de preparación del servidor
         self.forward_task = asyncio.create_task(self._forward_results(conn))
 
-        # 发送开始请求
+        # Enviar solicitud de inicio
         start_request = {
             "header": {
                 "namespace": "SpeechTranscriber",
@@ -202,10 +202,10 @@ class ASRProvider(ASRProviderBase):
             }
         }
         await self.asr_ws.send(json.dumps(start_request, ensure_ascii=False))
-        logger.bind(tag=TAG).debug("已发送开始请求，等待服务器准备...")
+        logger.bind(tag=TAG).debug("Solicitud de inicio enviada, esperando preparación del servidor...")
 
     async def _forward_results(self, conn):
-        """转发识别结果"""
+        """Reenviar resultados de reconocimiento"""
         try:
             while self.asr_ws and not conn.stop_event.is_set():
                 try:
@@ -218,51 +218,51 @@ class ASRProvider(ASRProviderBase):
                     status = header.get("status", 0)
                     
                     if status != 20000000:
-                        if status in [40000004, 40010004]:  # 连接超时或客户端断开
-                            logger.bind(tag=TAG).warning(f"连接问题，状态码: {status}")
+                        if status in [40000004, 40010004]:  # Timeout de conexión o cliente desconectado
+                            logger.bind(tag=TAG).warning(f"Problema de conexión, código de estado: {status}")
                             break
-                        elif status in [40270002, 40270003]:  # 音频问题
-                            logger.bind(tag=TAG).warning(f"音频处理问题，状态码: {status}")
+                        elif status in [40270002, 40270003]:  # Problema de audio
+                            logger.bind(tag=TAG).warning(f"Problema de procesamiento de audio, código de estado: {status}")
                             continue
                         else:
-                            logger.bind(tag=TAG).error(f"识别错误，状态码: {status}, 消息: {header.get('status_text', '')}")
+                            logger.bind(tag=TAG).error(f"Error de reconocimiento, código de estado: {status}, mensaje: {header.get('status_text', '')}")
                             continue
-                    
-                    # 收到TranscriptionStarted表示服务器准备好接收音频数据
+
+                    # Recibir TranscriptionStarted indica que el servidor está listo para recibir datos de audio
                     if message_name == "TranscriptionStarted":
                         self.server_ready = True
-                        logger.bind(tag=TAG).debug("服务器已准备，开始发送缓存音频...")
-                        
-                        # 发送缓存音频
+                        logger.bind(tag=TAG).debug("Servidor listo, comenzando a enviar audio en caché...")
+
+                        # Enviar audio en caché
                         if conn.asr_audio:
                             for cached_audio in conn.asr_audio[-10:]:
                                 try:
                                     pcm_frame = self.decoder.decode(cached_audio, 960)
                                     await self.asr_ws.send(pcm_frame)
                                 except Exception as e:
-                                    logger.bind(tag=TAG).warning(f"发送缓存音频失败: {e}")
+                                    logger.bind(tag=TAG).warning(f"Error al enviar audio en caché: {e}")
                                     break
                         continue
-                    
+
                     if message_name == "TranscriptionResultChanged":
-                        # 中间结果
+                        # Resultado intermedio
                         text = payload.get("result", "")
                         if text:
                             self.text = text
                     elif message_name == "SentenceEnd":
-                        # 最终结果
+                        # Resultado final
                         text = payload.get("result", "")
                         if text:
                             self.text = text
                             conn.reset_vad_states()
-                            # 传递缓存的音频数据
+                            # Pasar datos de audio en caché
                             audio_data = getattr(conn, 'asr_audio_for_voiceprint', [])
                             await self.handle_voice_stop(conn, audio_data)
-                            # 清空缓存
+                            # Vaciar caché
                             conn.asr_audio_for_voiceprint = []
                             break
                     elif message_name == "TranscriptionCompleted":
-                        # 识别完成
+                        # Reconocimiento completado
                         self.is_processing = False
                         break
                         
@@ -271,26 +271,26 @@ class ASRProvider(ASRProviderBase):
                 except websockets.exceptions.ConnectionClosed:
                     break
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"处理结果失败: {str(e)}")
+                    logger.bind(tag=TAG).error(f"Error al procesar resultado: {str(e)}")
                     break
-                    
+
         except Exception as e:
-            logger.bind(tag=TAG).error(f"结果转发失败: {str(e)}")
+            logger.bind(tag=TAG).error(f"Error al reenviar resultado: {str(e)}")
         finally:
             await self._cleanup(conn)
 
     async def _cleanup(self, conn):
-        """清理资源"""
-        logger.bind(tag=TAG).debug(f"开始ASR会话清理 | 当前状态: processing={self.is_processing}, server_ready={self.server_ready}")
-        
-        # 清理连接的音频缓存
+        """Limpiar recursos"""
+        logger.bind(tag=TAG).debug(f"Iniciando limpieza de sesión ASR | Estado actual: processing={self.is_processing}, server_ready={self.server_ready}")
+
+        # Limpiar caché de audio de la conexión
         if conn and hasattr(conn, 'asr_audio_for_voiceprint'):
             conn.asr_audio_for_voiceprint = []
         
-        # 判断是否需要发送终止请求
+        # Determinar si es necesario enviar solicitud de terminación
         should_stop = self.is_processing or self.server_ready
-        
-        # 发送停止识别请求
+
+        # Enviar solicitud de detener reconocimiento
         if self.asr_ws and should_stop:
             try:
                 stop_msg = {
@@ -304,47 +304,47 @@ class ASRProvider(ASRProviderBase):
                         "appkey": self.appkey
                     }
                 }
-                logger.bind(tag=TAG).debug("正在发送ASR终止请求")
+                logger.bind(tag=TAG).debug("Enviando solicitud de terminación ASR")
                 await self.asr_ws.send(json.dumps(stop_msg, ensure_ascii=False))
                 await asyncio.sleep(0.1)
-                logger.bind(tag=TAG).debug("ASR终止请求已发送")
+                logger.bind(tag=TAG).debug("Solicitud de terminación ASR enviada")
             except Exception as e:
-                logger.bind(tag=TAG).error(f"ASR终止请求发送失败: {e}")
-        
-        # 状态重置（在终止请求发送后）
+                logger.bind(tag=TAG).error(f"Error al enviar solicitud de terminación ASR: {e}")
+
+        # Reiniciar estado (después de enviar solicitud de terminación)
         self.is_processing = False
         self.server_ready = False
-        logger.bind(tag=TAG).debug("ASR状态已重置")
+        logger.bind(tag=TAG).debug("Estado ASR reiniciado")
 
-        # 清理任务
+        # Limpiar tareas
         if self.forward_task and not self.forward_task.done():
             self.forward_task.cancel()
             try:
                 await asyncio.wait_for(self.forward_task, timeout=1.0)
             except Exception as e:
-                logger.bind(tag=TAG).debug(f"forward_task取消异常: {e}")
+                logger.bind(tag=TAG).debug(f"Excepción al cancelar forward_task: {e}")
             finally:
                 self.forward_task = None
-        
-        # 关闭连接
+
+        # Cerrar conexión
         if self.asr_ws:
             try:
-                logger.bind(tag=TAG).debug("正在关闭WebSocket连接")
+                logger.bind(tag=TAG).debug("Cerrando conexión WebSocket")
                 await asyncio.wait_for(self.asr_ws.close(), timeout=2.0)
-                logger.bind(tag=TAG).debug("WebSocket连接已关闭")
+                logger.bind(tag=TAG).debug("Conexión WebSocket cerrada")
             except Exception as e:
-                logger.bind(tag=TAG).error(f"关闭WebSocket连接失败: {e}")
+                logger.bind(tag=TAG).error(f"Error al cerrar conexión WebSocket: {e}")
             finally:
                 self.asr_ws = None
-        
-        logger.bind(tag=TAG).debug("ASR会话清理完成")
+
+        logger.bind(tag=TAG).debug("Limpieza de sesión ASR completada")
 
     async def speech_to_text(self, opus_data, session_id, audio_format):
-        """获取识别结果"""
+        """Obtener resultado de reconocimiento"""
         result = self.text
         self.text = ""
         return result, None
 
     async def close(self):
-        """关闭资源"""
+        """Cerrar recursos"""
         await self._cleanup()

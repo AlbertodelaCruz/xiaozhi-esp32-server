@@ -41,7 +41,7 @@ GET_NEWS_FROM_CHINANEWS_FUNCTION_DESC = {
 
 
 def fetch_news_from_rss(rss_url):
-    """从RSS源获取新闻列表"""
+    """从RSS源obtener新闻列表"""
     try:
         response = requests.get(rss_url)
         response.raise_for_status()
@@ -78,12 +78,12 @@ def fetch_news_from_rss(rss_url):
 
         return news_items
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取RSS新闻失败: {e}")
+        logger.bind(tag=TAG).error(f"obtenerRSS新闻falló: {e}")
         return []
 
 
 def fetch_news_detail(url):
-    """获取新闻详情页内容并总结"""
+    """obtener新闻详情页内容并总结"""
     try:
         response = requests.get(url)
         response.raise_for_status()
@@ -101,23 +101,23 @@ def fetch_news_detail(url):
             )
             return content
         else:
-            # 如果找不到特定的内容区域，尝试获取所有段落
+            # 如果找不到特定的内容区域，尝试obtener所有段落
             paragraphs = soup.find_all("p")
             content = "\n".join(
                 [p.get_text().strip() for p in paragraphs if p.get_text().strip()]
             )
             return content[:2000]  # 限制长度
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻详情失败: {e}")
+        logger.bind(tag=TAG).error(f"obtener新闻详情falló: {e}")
         return "无法获取详细内容"
 
 
 def map_category(category_text):
-    """将用户输入的中文类别映射到配置文件中的类别键"""
+    """将用户输入的中文类别映射到configuraciónarchivo中的类别键"""
     if not category_text:
         return None
 
-    # 类别映射字典，目前支持社会、国际、财经新闻，如需更多类型，参见配置文件
+    # 类别映射字典，目前支持社会、国际、财经新闻，如需更多类型，参见configuraciónarchivo
     category_map = {
         # 社会新闻
         "社会": "society_rss_url",
@@ -135,7 +135,7 @@ def map_category(category_text):
     # 转换为小写并去除空格
     normalized_category = category_text.lower().strip()
 
-    # 返回映射结果，如果没有匹配项则返回原始输入
+    # 返回映射resultado，如果没有匹配项则返回原始输入
     return category_map.get(normalized_category, category_text)
 
 
@@ -147,9 +147,9 @@ def map_category(category_text):
 def get_news_from_chinanews(
     conn, category: str = None, detail: bool = False, lang: str = "zh_CN"
 ):
-    """获取新闻并随机选择一条进行播报，或获取上一条新闻的详细内容"""
+    """obtener新闻并随机选择一条进行播报，或obtener上一条新闻的详细内容"""
     try:
-        # 如果detail为True，获取上一条新闻的详细内容
+        # 如果detail为True，obtener上一条新闻的详细内容
         if detail:
             if (
                 not hasattr(conn, "last_news_link")
@@ -170,9 +170,9 @@ def get_news_from_chinanews(
                     Action.REQLLM, "抱歉，该新闻没有可用的链接获取详细内容。", None
                 )
 
-            logger.bind(tag=TAG).debug(f"获取新闻详情: {title}, URL={link}")
+            logger.bind(tag=TAG).debug(f"obtener新闻详情: {title}, URL={link}")
 
-            # 获取新闻详情
+            # obtener新闻详情
             detail_content = fetch_news_detail(link)
 
             if not detail_content or detail_content == "无法获取详细内容":
@@ -193,17 +193,17 @@ def get_news_from_chinanews(
 
             return ActionResponse(Action.REQLLM, detail_report, None)
 
-        # 否则，获取新闻列表并随机选择一条
-        # 从配置中获取RSS URL
+        # 否则，obtener新闻列表并随机选择一条
+        # 从configuración中obtenerRSS URL
         rss_config = conn.config["plugins"]["get_news_from_chinanews"]
         default_rss_url = rss_config.get(
             "default_rss_url", "https://www.chinanews.com.cn/rss/society.xml"
         )
 
-        # 将用户输入的类别映射到配置中的类别键
+        # 将用户输入的类别映射到configuración中的类别键
         mapped_category = map_category(category)
 
-        # 如果提供了类别，尝试从配置中获取对应的URL
+        # 如果提供了类别，尝试从configuración中obtener对应的URL
         rss_url = default_rss_url
         if mapped_category and mapped_category in rss_config:
             rss_url = rss_config[mapped_category]
@@ -212,7 +212,7 @@ def get_news_from_chinanews(
             f"获取新闻: 原始类别={category}, 映射类别={mapped_category}, URL={rss_url}"
         )
 
-        # 获取新闻列表
+        # obtener新闻列表
         news_items = fetch_news_from_rss(rss_url)
 
         if not news_items:
@@ -223,7 +223,7 @@ def get_news_from_chinanews(
         # 随机选择一条新闻
         selected_news = random.choice(news_items)
 
-        # 保存当前新闻链接到连接对象，以便后续查询详情
+        # guardaractual新闻链接到conexión对象，以便后续查询详情
         if not hasattr(conn, "last_news_link"):
             conn.last_news_link = {}
         conn.last_news_link = {
@@ -245,7 +245,7 @@ def get_news_from_chinanews(
         return ActionResponse(Action.REQLLM, news_report, None)
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻出错: {e}")
+        logger.bind(tag=TAG).error(f"obtener新闻出错: {e}")
         return ActionResponse(
             Action.REQLLM, "抱歉，获取新闻时发生错误，请稍后再试。", None
         )

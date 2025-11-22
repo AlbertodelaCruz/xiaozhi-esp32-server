@@ -37,7 +37,7 @@ class Action(Enum):
 class ActionResponse:
     def __init__(self, action: Action, result=None, response=None):
         self.action = action  # 动作类型
-        self.result = result  # 动作产生的结果
+        self.result = result  # 动作产生的resultado
         self.response = response  # 直接回复的内容
 
 
@@ -66,7 +66,7 @@ class DeviceTypeRegistry:
         return type_signature
 
     def get_device_functions(self, type_id):
-        """获取设备类型对应的所有函数"""
+        """obtener设备类型对应的所有函数"""
         return self.type_functions.get(type_id, {})
 
     def register_device_type(self, type_id, functions):
@@ -75,7 +75,7 @@ class DeviceTypeRegistry:
             self.type_functions[type_id] = functions
 
 
-# 初始化函数注册字典
+# inicialización函数注册字典
 all_function_registry = {}
 
 
@@ -84,7 +84,7 @@ def register_function(name, desc, type=None):
 
     def decorator(func):
         all_function_registry[name] = FunctionItem(name, desc, func, type)
-        logger.bind(tag=TAG).debug(f"函数 '{name}' 已加载，可以注册使用")
+        logger.bind(tag=TAG).debug(f"函数 '{name}' yacargar，可以注册使用")
         return func
 
     return decorator
@@ -94,7 +94,7 @@ def register_device_function(name, desc, type=None):
     """注册设备级别的函数到函数注册字典的装饰器"""
 
     def decorator(func):
-        logger.bind(tag=TAG).debug(f"设备函数 '{name}' 已加载")
+        logger.bind(tag=TAG).debug(f"设备函数 '{name}' yacargar")
         return func
 
     return decorator
@@ -109,7 +109,7 @@ class FunctionRegistry:
         # 如果提供了func_item，直接注册
         if func_item:
             self.function_registry[name] = func_item
-            self.logger.bind(tag=TAG).debug(f"函数 '{name}' 直接注册成功")
+            self.logger.bind(tag=TAG).debug(f"函数 '{name}' 直接注册exitosamente")
             return func_item
 
         # 否则从all_function_registry中查找
@@ -118,7 +118,7 @@ class FunctionRegistry:
             self.logger.bind(tag=TAG).error(f"函数 '{name}' 未找到")
             return None
         self.function_registry[name] = func
-        self.logger.bind(tag=TAG).debug(f"函数 '{name}' 注册成功")
+        self.logger.bind(tag=TAG).debug(f"函数 '{name}' 注册exitosamente")
         return func
 
     def unregister_function(self, name):
@@ -127,7 +127,7 @@ class FunctionRegistry:
             self.logger.bind(tag=TAG).error(f"函数 '{name}' 未找到")
             return False
         self.function_registry.pop(name, None)
-        self.logger.bind(tag=TAG).info(f"函数 '{name}' 注销成功")
+        self.logger.bind(tag=TAG).info(f"函数 '{name}' 注销exitosamente")
         return True
 
     def get_function(self, name):

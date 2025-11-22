@@ -16,9 +16,9 @@ logger = setup_logging()
 
 async def wait_for_exit() -> None:
     """
-    阻塞直到收到 Ctrl‑C / SIGTERM。
-    - Unix: 使用 add_signal_handler
-    - Windows: 依赖 KeyboardInterrupt
+    Bloquea hasta recibir Ctrl‑C / SIGTERM.
+    - Unix: usa add_signal_handler
+    - Windows: depende de KeyboardInterrupt
     """
     loop = asyncio.get_running_loop()
     stop_event = asyncio.Event()
@@ -28,8 +28,8 @@ async def wait_for_exit() -> None:
             loop.add_signal_handler(sig, stop_event.set)
         await stop_event.wait()
     else:
-        # Windows：await一个永远pending的fut，
-        # 让 KeyboardInterrupt 冒泡到 asyncio.run，以此消除遗留普通线程导致进程退出阻塞的问题
+        # Windows: espera un Future que nunca se completa,
+        # permite que KeyboardInterrupt se propague a asyncio.run, eliminando el bloqueo de salida del proceso causado por hilos heredados
         try:
             await asyncio.Future()
         except KeyboardInterrupt:  # Ctrl‑C
@@ -37,36 +37,36 @@ async def wait_for_exit() -> None:
 
 
 async def monitor_stdin():
-    """监控标准输入，消费回车键"""
+    """Monitorea la entrada estándar, consume las teclas Enter"""
     while True:
-        await ainput()  # 异步等待输入，消费回车
+        await ainput()  # Espera entrada asíncrona, consume Enter
 
 
 async def main():
     check_ffmpeg_installed()
     config = load_config()
 
-    # auth_key优先级：配置文件server.auth_key > manager-api.secret > 自动生成
-    # auth_key用于jwt认证，比如视觉分析接口的jwt认证、ota接口的token生成与websocket认证
-    # 获取配置文件中的auth_key
+    # Prioridad de auth_key: archivo de configuración server.auth_key > manager-api.secret > generación automática
+    # auth_key se usa para autenticación JWT, como autenticación JWT de la interfaz de análisis visual, generación de token de interfaz OTA y autenticación websocket
+    # Obtener auth_key del archivo de configuración
     auth_key = config["server"].get("auth_key", "")
-    
-    # 验证auth_key，无效则尝试使用manager-api.secret
+
+    # Verificar auth_key, si es inválido intenta usar manager-api.secret
     if not auth_key or len(auth_key) == 0 or "你" in auth_key:
         auth_key = config.get("manager-api", {}).get("secret", "")
-        # 验证secret，无效则生成随机密钥
+        # Verificar secret, si es inválido genera una clave aleatoria
         if not auth_key or len(auth_key) == 0 or "你" in auth_key:
             auth_key = str(uuid.uuid4().hex)
     
     config["server"]["auth_key"] = auth_key
 
-    # 添加 stdin 监控任务
+    # Agregar tarea de monitoreo de stdin
     stdin_task = asyncio.create_task(monitor_stdin())
 
-    # 启动 WebSocket 服务器
+    # Iniciar servidor WebSocket
     ws_server = WebSocketServer(config)
     ws_task = asyncio.create_task(ws_server.start())
-    # 启动 Simple http 服务器
+    # Iniciar servidor HTTP simple
     ota_server = SimpleHttpServer(config)
     ota_task = asyncio.create_task(ota_server.start())
 
@@ -74,71 +74,71 @@ async def main():
     port = int(config["server"].get("http_port", 8003))
     if not read_config_from_api:
         logger.bind(tag=TAG).info(
-            "OTA接口是\t\thttp://{}:{}/xiaozhi/ota/",
+            "La interfaz OTA es\t\thttp://{}:{}/xiaozhi/ota/",
             get_local_ip(),
             port,
         )
     logger.bind(tag=TAG).info(
-        "视觉分析接口是\thttp://{}:{}/mcp/vision/explain",
+        "La interfaz de análisis visual es\thttp://{}:{}/mcp/vision/explain",
         get_local_ip(),
         port,
     )
     mcp_endpoint = config.get("mcp_endpoint", None)
     if mcp_endpoint is not None and "你" not in mcp_endpoint:
-        # 校验MCP接入点格式
+        # Validar formato del punto de acceso MCP
         if validate_mcp_endpoint(mcp_endpoint):
-            logger.bind(tag=TAG).info("mcp接入点是\t{}", mcp_endpoint)
-            # 将mcp计入点地址转成调用点
+            logger.bind(tag=TAG).info("El punto de acceso MCP es\t{}", mcp_endpoint)
+            # Convertir la dirección del punto de entrada MCP al punto de llamada
             mcp_endpoint = mcp_endpoint.replace("/mcp/", "/call/")
             config["mcp_endpoint"] = mcp_endpoint
         else:
-            logger.bind(tag=TAG).error("mcp接入点不符合规范")
+            logger.bind(tag=TAG).error("El punto de acceso MCP no cumple con las especificaciones")
             config["mcp_endpoint"] = "你的接入点 websocket地址"
 
-    # 获取WebSocket配置，使用安全的默认值
+    # Obtener configuración de WebSocket, usa valores predeterminados seguros
     websocket_port = 8000
     server_config = config.get("server", {})
     if isinstance(server_config, dict):
         websocket_port = int(server_config.get("port", 8000))
 
     logger.bind(tag=TAG).info(
-        "Websocket地址是\tws://{}:{}/xiaozhi/v1/",
+        "La dirección Websocket es\tws://{}:{}/xiaozhi/v1/",
         get_local_ip(),
         websocket_port,
     )
 
     logger.bind(tag=TAG).info(
-        "=======上面的地址是websocket协议地址，请勿用浏览器访问======="
+        "=======La dirección anterior es del protocolo websocket, no acceder desde navegador======="
     )
     logger.bind(tag=TAG).info(
-        "如想测试websocket请用谷歌浏览器打开test目录下的test_page.html"
+        "Si desea probar websocket, use el navegador Google Chrome para abrir test_page.html del directorio test"
     )
     logger.bind(tag=TAG).info(
         "=============================================================\n"
     )
 
     try:
-        await wait_for_exit()  # 阻塞直到收到退出信号
+        await wait_for_exit()  # Bloquea hasta recibir señal de salida
     except asyncio.CancelledError:
-        print("任务被取消，清理资源中...")
+        print("Tarea cancelada, limpiando recursos...")
     finally:
-        # 取消所有任务（关键修复点）
+        # Cancelar todas las tareas (punto de corrección clave)
         stdin_task.cancel()
         ws_task.cancel()
         if ota_task:
             ota_task.cancel()
 
-        # 等待任务终止（必须加超时）
+        # Esperar terminación de tareas (debe incluir timeout)
         await asyncio.wait(
             [stdin_task, ws_task, ota_task] if ota_task else [stdin_task, ws_task],
             timeout=3.0,
             return_when=asyncio.ALL_COMPLETED,
         )
-        print("服务器已关闭，程序退出。")
+        print("Servidor cerrado, programa finalizado.")
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("手动中断，程序终止。")
+        print("Interrupción manual, programa terminado.")

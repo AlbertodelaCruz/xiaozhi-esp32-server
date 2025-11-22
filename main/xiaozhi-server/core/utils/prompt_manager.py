@@ -64,21 +64,21 @@ class PromptManager:
         self._load_base_template()
 
     def _load_base_template(self):
-        """加载基础提示词模板"""
+        """cargar基础提示词模板"""
         try:
             template_path = self.config.get("prompt_template", None)
             if not template_path:
                 template_path = "agent-base-prompt.txt"
             cache_key = f"prompt_template:{template_path}"
 
-            # 先从缓存获取
+            # 先从缓存obtener
             cached_template = self.cache_manager.get(self.CacheType.CONFIG, cache_key)
             if cached_template is not None:
                 self.base_prompt_template = cached_template
-                self.logger.bind(tag=TAG).debug("从缓存加载基础提示词模板")
+                self.logger.bind(tag=TAG).debug("从缓存cargar基础提示词模板")
                 return
 
-            # 缓存未命中，从文件读取
+            # 缓存未命中，从archivo读取
             if os.path.exists(template_path):
                 with open(template_path, "r", encoding="utf-8") as f:
                     template_content = f.read()
@@ -88,14 +88,14 @@ class PromptManager:
                     self.CacheType.CONFIG, cache_key, template_content
                 )
                 self.base_prompt_template = template_content
-                self.logger.bind(tag=TAG).debug("成功加载基础提示词模板并缓存")
+                self.logger.bind(tag=TAG).debug("exitosamentecargar基础提示词模板并缓存")
             else:
-                self.logger.bind(tag=TAG).warning(f"未找到{template_path}文件")
+                self.logger.bind(tag=TAG).warning(f"未找到{template_path}archivo")
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"加载提示词模板失败: {e}")
+            self.logger.bind(tag=TAG).error(f"cargar提示词模板falló: {e}")
 
     def get_quick_prompt(self, user_prompt: str, device_id: str = None) -> str:
-        """快速获取系统提示词（使用用户配置）"""
+        """快速obtener系统提示词（使用用户configuración）"""
         device_cache_key = f"device_prompt:{device_id}"
         cached_device_prompt = self.cache_manager.get(
             self.CacheType.DEVICE_PROMPT, device_cache_key
@@ -112,13 +112,13 @@ class PromptManager:
         if device_id:
             device_cache_key = f"device_prompt:{device_id}"
             self.cache_manager.set(self.CacheType.CONFIG, device_cache_key, user_prompt)
-            self.logger.bind(tag=TAG).debug(f"设备 {device_id} 的提示词已缓存")
+            self.logger.bind(tag=TAG).debug(f"设备 {device_id} 的提示词ya缓存")
 
         self.logger.bind(tag=TAG).info(f"使用快速提示词: {user_prompt[:50]}...")
         return user_prompt
 
     def _get_current_time_info(self) -> tuple:
-        """获取当前时间信息"""
+        """obteneractual时间信息"""
         from .current_time import (
             get_current_date,
             get_current_weekday,
@@ -132,14 +132,14 @@ class PromptManager:
         return today_date, today_weekday, lunar_date
 
     def _get_location_info(self, client_ip: str) -> str:
-        """获取位置信息"""
+        """obtener位置信息"""
         try:
-            # 先从缓存获取
+            # 先从缓存obtener
             cached_location = self.cache_manager.get(self.CacheType.LOCATION, client_ip)
             if cached_location is not None:
                 return cached_location
 
-            # 缓存未命中，调用API获取
+            # 缓存未命中，调用APIobtener
             from core.utils.util import get_ip_info
 
             ip_info = get_ip_info(client_ip, self.logger)
@@ -150,18 +150,18 @@ class PromptManager:
             self.cache_manager.set(self.CacheType.LOCATION, client_ip, location)
             return location
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"获取位置信息失败: {e}")
+            self.logger.bind(tag=TAG).error(f"obtener位置信息falló: {e}")
             return "未知位置"
 
     def _get_weather_info(self, conn, location: str) -> str:
-        """获取天气信息"""
+        """obtener天气信息"""
         try:
-            # 先从缓存获取
+            # 先从缓存obtener
             cached_weather = self.cache_manager.get(self.CacheType.WEATHER, location)
             if cached_weather is not None:
                 return cached_weather
 
-            # 缓存未命中，调用get_weather函数获取
+            # 缓存未命中，调用get_weather函数obtener
             from plugins_func.functions.get_weather import get_weather
             from plugins_func.register import ActionResponse
 
@@ -174,20 +174,20 @@ class PromptManager:
             return "天气信息获取失败"
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"获取天气信息失败: {e}")
+            self.logger.bind(tag=TAG).error(f"obtener天气信息falló: {e}")
             return "天气信息获取失败"
 
     def update_context_info(self, conn, client_ip: str):
         """同步更新上下文信息"""
         try:
-            # 获取位置信息（使用全局缓存）
+            # obtener位置信息（使用全局缓存）
             local_address = self._get_location_info(client_ip)
-            # 获取天气信息（使用全局缓存）
+            # obtener天气信息（使用全局缓存）
             self._get_weather_info(conn, local_address)
             self.logger.bind(tag=TAG).debug(f"上下文信息更新完成")
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"更新上下文信息失败: {e}")
+            self.logger.bind(tag=TAG).error(f"更新上下文信息falló: {e}")
 
     def build_enhanced_prompt(
         self, user_prompt: str, device_id: str, client_ip: str = None, *args, **kwargs
@@ -197,20 +197,20 @@ class PromptManager:
             return user_prompt
 
         try:
-            # 获取最新的时间信息（不缓存）
+            # obtener最新的时间信息（不缓存）
             today_date, today_weekday, lunar_date = self._get_current_time_info()
 
-            # 获取缓存的上下文信息
+            # obtener缓存的上下文信息
             local_address = ""
             weather_info = ""
 
             if client_ip:
-                # 获取位置信息（从全局缓存）
+                # obtener位置信息（从全局缓存）
                 local_address = (
                     self.cache_manager.get(self.CacheType.LOCATION, client_ip) or ""
                 )
 
-                # 获取天气信息（从全局缓存）
+                # obtener天气信息（从全局缓存）
                 if local_address:
                     weather_info = (
                         self.cache_manager.get(self.CacheType.WEATHER, local_address)
@@ -243,5 +243,5 @@ class PromptManager:
             return enhanced_prompt
 
         except Exception as e:
-            self.logger.bind(tag=TAG).error(f"构建增强提示词失败: {e}")
+            self.logger.bind(tag=TAG).error(f"构建增强提示词falló: {e}")
             return user_prompt

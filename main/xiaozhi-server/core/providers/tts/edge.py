@@ -24,18 +24,18 @@ class TTSProvider(TTSProviderBase):
         try:
             communicate = edge_tts.Communicate(text, voice=self.voice)
             if output_file:
-                # 确保目录存在并创建空文件
+                # 确保目录存在并创建空archivo
                 os.makedirs(os.path.dirname(output_file), exist_ok=True)
                 with open(output_file, "wb") as f:
                     pass
 
-                # 流式写入音频数据
+                # 流式写入audiodatos
                 with open(output_file, "ab") as f:  # 改为追加模式避免覆盖
                     async for chunk in communicate.stream():
-                        if chunk["type"] == "audio":  # 只处理音频数据块
+                        if chunk["type"] == "audio":  # 只procesamientoaudiodatos块
                             f.write(chunk["data"])
             else:
-                # 返回音频二进制数据
+                # 返回audio二进制datos
                 audio_bytes = b""
                 async for chunk in communicate.stream():
                     if chunk["type"] == "audio":

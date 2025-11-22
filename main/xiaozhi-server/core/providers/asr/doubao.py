@@ -168,7 +168,7 @@ class ASRProvider(ASRProviderBase):
                 if (
                     "payload_msg" in result
                     and result["payload_msg"]["code"] != self.success_code
-                    and result["payload_msg"]["code"] != 1013  # 忽略无有效语音的错误
+                    and result["payload_msg"]["code"] != 1013  # 忽略无有效voz的error
                 ):
                     logger.bind(tag=TAG).error(f"ASR error: {result}")
                     return None
@@ -205,7 +205,7 @@ class ASRProvider(ASRProviderBase):
                         return result["payload_msg"]["result"][0]["text"]
                     return None
                 elif "payload_msg" in result and result["payload_msg"]["code"] == 1013:
-                    # 无有效语音，返回空字符串
+                    # 无有效voz，返回空字符串
                     return ""
                 else:
                     logger.bind(tag=TAG).error(f"ASR error: {result}")
@@ -234,29 +234,29 @@ class ASRProvider(ASRProviderBase):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """将vozdatos转换为文本"""
 
         file_path = None
         try:
-            # 合并所有opus数据包
+            # 合并所有opusdatos包
             if audio_format == "pcm":
                 pcm_data = opus_data
             else:
                 pcm_data = self.decode_opus(opus_data)
             combined_pcm_data = b"".join(pcm_data)
 
-            # 判断是否保存为WAV文件
+            # 判断是否guardar为WAVarchivo
             if self.delete_audio_file:
                 pass
             else:
                 file_path = self.save_audio_to_file(pcm_data, session_id)
 
-            # 直接使用PCM数据
+            # 直接使用PCMdatos
             # 计算分段大小 (单声道, 16bit, 16kHz采样率)
             size_per_sec = 1 * 2 * 16000  # nchannels * sampwidth * framerate
             segment_size = int(size_per_sec * self.seg_duration / 1000)
 
-            # 语音识别
+            # Reconocimiento de voz
             start_time = time.time()
             text = await self._send_request(combined_pcm_data, segment_size)
             if text:
@@ -267,5 +267,5 @@ class ASRProvider(ASRProviderBase):
             return "", file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Reconocimiento de voz falló: {e}", exc_info=True)
             return "", file_path

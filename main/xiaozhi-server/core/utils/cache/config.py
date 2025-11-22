@@ -18,12 +18,12 @@ class CacheType(Enum):
     IP_INFO = "ip_info"
     CONFIG = "config"
     DEVICE_PROMPT = "device_prompt"
-    VOICEPRINT_HEALTH = "voiceprint_health"  # 声纹识别健康检查
+    VOICEPRINT_HEALTH = "voiceprint_health"  # 声纹reconocimiento健康verificar
 
 
 @dataclass
 class CacheConfig:
-    """缓存配置类"""
+    """缓存configuración类"""
 
     strategy: CacheStrategy = CacheStrategy.TTL
     ttl: Optional[float] = 300  # 默认5分钟
@@ -32,7 +32,7 @@ class CacheConfig:
 
     @classmethod
     def for_type(cls, cache_type: CacheType) -> "CacheConfig":
-        """根据缓存类型返回预设配置"""
+        """根据缓存类型返回预设configuración"""
         configs = {
             CacheType.LOCATION: cls(
                 strategy=CacheStrategy.TTL, ttl=None, max_size=1000  # 手动失效

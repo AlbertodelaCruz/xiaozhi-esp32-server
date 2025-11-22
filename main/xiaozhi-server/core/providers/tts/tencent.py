@@ -25,8 +25,8 @@ class TTSProvider(TTSProviderBase):
         self.audio_file_type = config.get("format", "wav")
 
     def _get_auth_headers(self, request_body):
-        """生成鉴权请求头"""
-        # 获取当前UTC时间戳
+        """生成鉴权solicitud头"""
+        # obteneractualUTC时间戳
         timestamp = int(time.time())
 
         # 使用UTC时间计算日期
@@ -43,22 +43,22 @@ class TTSProvider(TTSProviderBase):
         # 使用TC3-HMAC-SHA256签名方法
         algorithm = "TC3-HMAC-SHA256"
 
-        # 构建规范请求字符串
+        # 构建规范solicitud字符串
         http_request_method = "POST"
         canonical_uri = "/"
         canonical_querystring = ""
 
-        # 请求头必须包含host和content-type，且按字典序排列
+        # solicitud头必须包含host和content-type，且按字典序排列
         canonical_headers = (
             f"content-type:application/json\n" f"host:tts.tencentcloudapi.com\n"
         )
         signed_headers = "content-type;host"
 
-        # 请求体哈希值
+        # solicitud体哈希值
         payload = json.dumps(request_body)
         payload_hash = hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
-        # 构建规范请求字符串
+        # 构建规范solicitud字符串
         canonical_request = (
             f"{http_request_method}\n"
             f"{canonical_uri}\n"
@@ -68,7 +68,7 @@ class TTSProvider(TTSProviderBase):
             f"{payload_hash}"
         )
 
-        # 计算规范请求的哈希值
+        # 计算规范solicitud的哈希值
         hashed_canonical_request = hashlib.sha256(
             canonical_request.encode("utf-8")
         ).hexdigest()
@@ -101,7 +101,7 @@ class TTSProvider(TTSProviderBase):
             f"Signature={signature}"
         )
 
-        # 构建请求头
+        # 构建solicitud头
         headers = {
             "Content-Type": "application/json",
             "Host": "tts.tencentcloudapi.com",
@@ -122,34 +122,34 @@ class TTSProvider(TTSProviderBase):
         return hmac.new(key, msg, hashlib.sha256).digest()
 
     async def text_to_speak(self, text, output_file):
-        # 构建请求体
+        # 构建solicitud体
         request_json = {
-            "Text": text,  # 合成语音的源文本
+            "Text": text,  # 合成voz的源文本
             "SessionId": str(uuid.uuid4()),  # 会话ID，随机生成
             "VoiceType": int(self.voice),  # 音色
         }
 
         try:
-            # 获取请求头（每次请求都重新生成，以确保时间戳和签名是最新的）
+            # obtenersolicitud头（每次solicitud都重新生成，以确保时间戳和签名是最新的）
             headers = self._get_auth_headers(request_json)
 
-            # 发送请求
+            # enviarsolicitud
             resp = requests.post(
                 self.api_url, json.dumps(request_json), headers=headers
             )
 
-            # 检查响应
+            # verificarrespuesta
             if resp.status_code == 200:
                 response_data = resp.json()
 
-                # 检查是否成功
+                # verificar是否exitosamente
                 if response_data.get("Response", {}).get("Error") is not None:
                     error_info = response_data["Response"]["Error"]
                     raise Exception(
                         f"API返回错误: {error_info['Code']}: {error_info['Message']}"
                     )
 
-                # 解码Base64音频数据
+                # 解码Base64audiodatos
                 audio_bytes = base64.b64decode(response_data["Response"].get("Audio"))
                 if audio_bytes:
                     if output_file:

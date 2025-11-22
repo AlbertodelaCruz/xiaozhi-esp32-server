@@ -89,7 +89,7 @@ short_term_memory_prompt_only_content = """
 
 def extract_json_data(json_code):
     start = json_code.find("```json")
-    # 从start开始找到下一个```结束
+    # 从startcomenzar找到下一个```finalizar
     end = json_code.find("```", start + 1)
     # print("start:", start, "end:", end)
     if start == -1 or end == -1:
@@ -122,7 +122,7 @@ class MemoryProvider(MemoryProviderBase):
         self.load_memory(summary_memory)
 
     def load_memory(self, summary_memory):
-        # api获取到总结记忆后直接返回
+        # apiobtener到总结记忆后直接返回
         if summary_memory or not self.save_to_file:
             self.short_memory = summary_memory
             return
@@ -144,9 +144,9 @@ class MemoryProvider(MemoryProviderBase):
             yaml.dump(all_memory, f, allow_unicode=True)
 
     async def save_memory(self, msgs):
-        # 打印使用的模型信息
+        # 打印使用的modelo信息
         model_info = getattr(self.llm, "model_name", str(self.llm.__class__.__name__))
-        logger.bind(tag=TAG).debug(f"使用记忆保存模型: {model_info}")
+        logger.bind(tag=TAG).debug(f"使用记忆guardarmodelo: {model_info}")
         api_key = getattr(self.llm, "api_key", None)
         memory_key_msg = check_model_key("记忆总结专用LLM", api_key)
         if memory_key_msg:
@@ -168,7 +168,7 @@ class MemoryProvider(MemoryProviderBase):
             msgStr += "历史记忆：\n"
             msgStr += self.short_memory
 
-        # 当前时间
+        # actual时间
         time_str = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime())
         msgStr += f"当前时间：{time_str}"
 
@@ -181,7 +181,7 @@ class MemoryProvider(MemoryProviderBase):
             )
             json_str = extract_json_data(result)
             try:
-                json.loads(json_str)  # 检查json格式是否正确
+                json.loads(json_str)  # verificarjson格式是否正确
                 self.short_memory = json_str
                 self.save_memory_to_file()
             except Exception as e:

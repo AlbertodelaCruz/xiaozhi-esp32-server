@@ -10,7 +10,7 @@ from tabulate import tabulate
 from core.utils.tts import create_instance as create_tts_instance
 from config.settings import load_config
 
-# 设置全局日志级别为 WARNING
+# configurar全局日志级别为 WARNING
 logging.basicConfig(level=logging.WARNING)
 
 description = "非流式语音合成性能测试"
@@ -38,7 +38,7 @@ class TTSPerformanceTester:
                 and any(x in config[field] for x in ["你的", "placeholder"])
                 for field in token_fields
             ):
-                print(f"TTS {tts_name} 未配置access_token/api_key，已跳过")
+                print(f"TTS {tts_name} 未configuraciónaccess_token/api_key，ya跳过")
                 return {"name": tts_name, "errors": 1}
 
             module_type = config.get("type", tts_name)
@@ -46,12 +46,12 @@ class TTSPerformanceTester:
 
             print(f"测试 TTS: {tts_name}")
 
-            # 连接测试
+            # conexión测试
             tmp_file = tts.generate_filename()
             await tts.text_to_speak("连接测试", tmp_file)
 
             if not tmp_file or not os.path.exists(tmp_file):
-                print(f"{tts_name} 连接失败")
+                print(f"{tts_name} Error al conectar")
                 return {"name": tts_name, "errors": 1}
 
             total_time = 0
@@ -65,9 +65,9 @@ class TTSPerformanceTester:
                 total_time += duration
 
                 if tmp_file and os.path.exists(tmp_file):
-                    print(f"{tts_name} [{i}/{test_count}] 测试成功")
+                    print(f"{tts_name} [{i}/{test_count}] 测试exitosamente")
                 else:
-                    print(f"{tts_name} [{i}/{test_count}] 测试失败")
+                    print(f"{tts_name} [{i}/{test_count}] 测试falló")
                     return {"name": tts_name, "errors": 1}
 
             return {
@@ -77,30 +77,30 @@ class TTSPerformanceTester:
             }
 
         except Exception as e:
-            print(f"{tts_name} 测试失败: {str(e)}")
+            print(f"{tts_name} 测试falló: {str(e)}")
             return {"name": tts_name, "errors": 1}
 
     def _print_results(self):
-        """打印测试结果"""
+        """打印测试resultado"""
         if not self.results:
-            print("没有有效的TTS测试结果")
+            print("没有有效的TTS测试resultado")
             return
 
         headers = ["TTS模块", "平均耗时(秒)", "测试句子数", "状态"]
         table_data = []
 
-        # 收集所有数据并分类
+        # 收集所有datos并分类
         valid_results = []
         error_results = []
 
         for name, data in self.results.items():
             if data["errors"] == 0:
-                # 正常结果
+                # 正常resultado
                 avg_time = f"{data['avg_time']:.3f}"
                 test_count = len(self.test_sentences[:3])
                 status = "✅ 正常"
                 
-                # 保存用于排序的值
+                # guardar用于排序的值
                 valid_results.append({
                     "name": name,
                     "avg_time": avg_time,
@@ -109,20 +109,20 @@ class TTSPerformanceTester:
                     "sort_key": data['avg_time']
                 })
             else:
-                # 错误结果
+                # errorresultado
                 avg_time = "-"
                 test_count = "0/3"
                 
-                # 默认错误类型为网络错误
+                # 默认error类型为网络error
                 error_type = "网络错误"
                 status = f"❌ {error_type}"
                 
                 error_results.append([name, avg_time, test_count, status])
 
-        # 按平均耗时升序排序
+        # 按平均tiempo升序排序
         valid_results.sort(key=lambda x: x["sort_key"])
 
-        # 将排序后的有效结果转换为表格数据
+        # 将排序后的有效resultado转换为表格datos
         for result in valid_results:
             table_data.append([
                 result["name"],
@@ -131,10 +131,10 @@ class TTSPerformanceTester:
                 result["status"]
             ])
 
-        # 将错误结果添加到表格数据末尾
+        # 将errorresultado添加到表格datos末尾
         table_data.extend(error_results)
 
-        print("\nTTS性能测试结果:")
+        print("\nTTS性能测试resultado:")
         print(
             tabulate(
                 table_data,
@@ -144,19 +144,19 @@ class TTSPerformanceTester:
             )
         )
         print("\n测试说明:")
-        print("- 超时控制: 单个请求最大等待时间为10秒")
-        print("- 错误处理: 无法连接和超时的列为网络错误")
-        print("- 排序规则: 按平均耗时从快到慢排序")
+        print("- timeout控制: 单个solicitud最大等待时间为10秒")
+        print("- errorprocesamiento: 无法conexión和timeout的列为网络error")
+        print("- 排序规则: 按平均tiempo从快到慢排序")
 
     async def run(self):
         """执行测试"""
-        print("开始TTS性能测试...")
+        print("comenzarTTS性能测试...")
 
         if not self.config.get("TTS"):
-            print("配置文件中未找到TTS配置")
+            print("configuraciónarchivo中未找到TTSconfiguración")
             return
 
-        # 遍历所有TTS配置
+        # 遍历所有TTSconfiguración
         tasks = []
         for tts_name, config in self.config.get("TTS", {}).items():
             tasks.append(self._test_tts(tts_name, config))
@@ -164,11 +164,11 @@ class TTSPerformanceTester:
         # 并发执行测试
         results = await asyncio.gather(*tasks)
 
-        # 保存所有结果，包括错误
+        # guardar所有resultado，包括error
         for result in results:
             self.results[result["name"]] = result
 
-        # 打印结果
+        # 打印resultado
         self._print_results()
 
 

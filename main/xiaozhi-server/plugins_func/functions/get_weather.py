@@ -141,7 +141,7 @@ def parse_weather_info(soup):
             current_basic[key] = value
 
     temps_list = []
-    for row in soup.select(".city-forecast-tabs__row")[:7]:  # 取前7天的数据
+    for row in soup.select(".city-forecast-tabs__row")[:7]:  # 取前7天的datos
         date = row.select_one(".date-bg .date").get_text(strip=True)
         weather_code = (
             row.select_one(".date-bg .icon")["src"].split("/")[-1].split(".")[0]
@@ -171,12 +171,12 @@ def get_weather(conn, location: str = None, lang: str = "zh_CN"):
     if not location:
         # 通过客户端IP解析城市
         if client_ip:
-            # 先从缓存获取IP对应的城市信息
+            # 先从缓存obtenerIP对应的城市信息
             cached_ip_info = cache_manager.get(CacheType.IP_INFO, client_ip)
             if cached_ip_info:
                 location = cached_ip_info.get("city")
             else:
-                # 缓存未命中，调用API获取
+                # 缓存未命中，调用APIobtener
                 ip_info = get_ip_info(client_ip, logger)
                 if ip_info:
                     cache_manager.set(CacheType.IP_INFO, client_ip, ip_info)
@@ -187,13 +187,13 @@ def get_weather(conn, location: str = None, lang: str = "zh_CN"):
         else:
             # 若无IP，使用默认位置
             location = default_location
-    # 尝试从缓存获取完整天气报告
+    # 尝试从缓存obtener完整天气报告
     weather_cache_key = f"full_weather_{location}_{lang}"
     cached_weather_report = cache_manager.get(CacheType.WEATHER, weather_cache_key)
     if cached_weather_report:
         return ActionResponse(Action.REQLLM, cached_weather_report, None)
 
-    # 缓存未命中，获取实时天气数据
+    # 缓存未命中，obtener实时天气datos
     city_info = fetch_city_info(location, api_key, api_host)
     if not city_info:
         return ActionResponse(
@@ -206,7 +206,7 @@ def get_weather(conn, location: str = None, lang: str = "zh_CN"):
 
     weather_report = f"您查询的位置是：{city_name}\n\n当前天气: {current_abstract}\n"
 
-    # 添加有效的当前天气参数
+    # 添加有效的actual天气参数
     if current_basic:
         weather_report += "详细参数：\n"
         for key, value in current_basic.items():

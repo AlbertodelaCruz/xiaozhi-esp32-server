@@ -32,21 +32,21 @@ class ASRProvider(ASRProviderBase):
             file_path = self.save_audio_to_file(pcm_data, session_id)
 
             logger.bind(tag=TAG).debug(
-                f"音频文件保存耗时: {time.time() - start_time:.3f}s | 路径: {file_path}"
+                f"Tiempo guardado de archivo de audio: {time.time() - start_time:.3f}s | Ruta: {file_path}"
             )
 
             logger.bind(tag=TAG).info(f"file path: {file_path}")
             headers = {
                 "Authorization": f"Bearer {self.api_key}",
             }
-            
-            # 使用data参数传递模型名称
+
+            # Usar parámetro data para pasar nombre del modelo
             data = {
                 "model": self.model
             }
 
 
-            with open(file_path, "rb") as audio_file:  # 使用with语句确保文件关闭
+            with open(file_path, "rb") as audio_file:  # Usar sentencia with para asegurar cierre de archivo
                 files = {
                     "file": audio_file
                 }
@@ -59,24 +59,24 @@ class ASRProvider(ASRProviderBase):
                     headers=headers
                 )
                 logger.bind(tag=TAG).debug(
-                    f"语音识别耗时: {time.time() - start_time:.3f}s | 结果: {response.text}"
+                    f"Tiempo reconocimiento de voz: {time.time() - start_time:.3f}s | Resultado: {response.text}"
                 )
 
             if response.status_code == 200:
                 text = response.json().get("text", "")
                 return text, file_path
             else:
-                raise Exception(f"API请求失败: {response.status_code} - {response.text}")
-                
+                raise Exception(f"Solicitud API falló: {response.status_code} - {response.text}")
+
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}")
+            logger.bind(tag=TAG).error(f"Reconocimiento de voz falló: {e}")
             return "", None
         finally:
-            # 文件清理逻辑
+            # Lógica de limpieza de archivos
             if self.delete_audio_file and file_path and os.path.exists(file_path):
                 try:
                     os.remove(file_path)
-                    logger.bind(tag=TAG).debug(f"已删除临时音频文件: {file_path}")
+                    logger.bind(tag=TAG).debug(f"Archivo de audio temporal eliminado: {file_path}")
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"文件删除失败: {file_path} | 错误: {e}")
+                    logger.bind(tag=TAG).error(f"Error al eliminar archivo: {file_path} | Error: {e}")
         

@@ -19,7 +19,7 @@ class CacheStrategy(Enum):
 
 @dataclass
 class CacheEntry:
-    """缓存条目数据结构"""
+    """缓存条目datos结构"""
 
     value: Any
     timestamp: float
@@ -32,7 +32,7 @@ class CacheEntry:
             self.last_access = self.timestamp
 
     def is_expired(self) -> bool:
-        """检查是否过期"""
+        """verificar是否过期"""
         if self.ttl is None:
             return False
         return time.time() - self.timestamp > self.ttl

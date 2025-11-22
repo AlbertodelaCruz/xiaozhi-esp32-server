@@ -23,7 +23,7 @@ class Message:
 class Dialogue:
     def __init__(self):
         self.dialogue: List[Message] = []
-        # 获取当前时间
+        # obteneractual时间
         self.current_time = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
     def put(self, message: Message):
@@ -47,12 +47,12 @@ class Dialogue:
 
     def get_llm_dialogue(self) -> List[Dict[str, str]]:
         # 直接调用get_llm_dialogue_with_memory，传入None作为memory_str
-        # 这样确保说话人功能在所有调用路径下都生效
+        # 这样确保说话人功能在所有调用ruta下都生效
         return self.get_llm_dialogue_with_memory(None, None)
 
     def update_system_message(self, new_content: str):
-        """更新或添加系统消息"""
-        # 查找第一个系统消息
+        """更新或添加系统mensaje"""
+        # 查找第一个系统mensaje
         system_msg = next((msg for msg in self.dialogue if msg.role == "system"), None)
         if system_msg:
             system_msg.content = new_content
@@ -97,7 +97,7 @@ class Dialogue:
                             pass
                     enhanced_system_prompt += "\n\n</speakers_info>"
             except:
-                # 配置读取失败时忽略错误，不影响其他功能
+                # configuración读取falló时忽略error，不影响其他功能
                 pass
 
             # 使用正则表达式匹配 <memory> 标签，不管中间有什么内容
@@ -112,7 +112,7 @@ class Dialogue:
 
         # 添加用户和助手的对话
         for m in self.dialogue:
-            if m.role != "system":  # 跳过原始的系统消息
+            if m.role != "system":  # 跳过原始的系统mensaje
                 self.getMessages(m, dialogue)
 
         return dialogue

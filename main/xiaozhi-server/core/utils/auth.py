@@ -82,7 +82,7 @@ class AuthToken:
         :param device_id: 设备ID
         :return: JWT token字符串
         """
-        # 设置过期时间为1小时后
+        # configurar过期时间为1小时后
         expire_time = datetime.now(timezone.utc) + timedelta(hours=1)
 
         # 创建原始payload
@@ -91,7 +91,7 @@ class AuthToken:
         # 加密整个payload
         encrypted_payload = self._encrypt_payload(payload)
 
-        # 创建外层payload，包含加密数据
+        # 创建外层payload，包含加密datos
         outer_payload = {"data": encrypted_payload}
 
         # 使用JWT进行编码
@@ -111,7 +111,7 @@ class AuthToken:
             # 解密内层payload
             inner_payload = self._decrypt_payload(outer_payload["data"])
 
-            # 再次检查过期时间（双重验证）
+            # 再次verificar过期时间（双重验证）
             if inner_payload["exp"] < time.time():
                 return False, None
 
@@ -121,6 +121,6 @@ class AuthToken:
             return False, None
         except json.JSONDecodeError:
             return False, None
-        except Exception as e:  # 捕获其他可能的错误
+        except Exception as e:  # 捕获其他可能的error
             print(f"Token verification failed: {str(e)}")
             return False, None

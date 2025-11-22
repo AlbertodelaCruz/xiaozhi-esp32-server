@@ -13,7 +13,7 @@ TAG = __name__
 
 
 async def handle_user_intent(conn, text):
-    # 预处理输入文本，处理可能的JSON格式
+    # 预procesamiento输入文本，procesamiento可能的JSON格式
     try:
         if text.strip().startswith('{') and text.strip().endswith('}'):
             parsed_data = json.loads(text)
@@ -23,12 +23,12 @@ async def handle_user_intent(conn, text):
     except (json.JSONDecodeError, TypeError):
         pass
 
-    # 检查是否有明确的退出命令
+    # verificar是否有明确的退出命令
     _, filtered_text = remove_punctuation_and_length(text)
     if await check_direct_exit(conn, filtered_text):
         return True
 
-    # 检查是否是唤醒词
+    # verificar是否是唤醒词
     if await checkWakeupWords(conn, filtered_text):
         return True
 
@@ -39,19 +39,19 @@ async def handle_user_intent(conn, text):
     intent_result = await analyze_intent_with_llm(conn, text)
     if not intent_result:
         return False
-    # 会话开始时生成sentence_id
+    # 会话comenzar时生成sentence_id
     conn.sentence_id = str(uuid.uuid4().hex)
-    # 处理各种意图
+    # procesamiento各种意图
     return await process_intent_result(conn, intent_result, text)
 
 
 async def check_direct_exit(conn, text):
-    """检查是否有明确的退出命令"""
+    """verificar是否有明确的退出命令"""
     _, text = remove_punctuation_and_length(text)
     cmd_exit = conn.cmd_exit
     for cmd in cmd_exit:
         if text == cmd:
-            conn.logger.bind(tag=TAG).info(f"识别到明确的退出命令: {text}")
+            conn.logger.bind(tag=TAG).info(f"reconocimiento到明确的退出命令: {text}")
             await send_stt_message(conn, text)
             await conn.close()
             return True
@@ -61,7 +61,7 @@ async def check_direct_exit(conn, text):
 async def analyze_intent_with_llm(conn, text):
     """使用LLM分析用户意图"""
     if not hasattr(conn, "intent") or not conn.intent:
-        conn.logger.bind(tag=TAG).warning("意图识别服务未初始化")
+        conn.logger.bind(tag=TAG).warning("意图reconocimiento服务未inicialización")
         return None
 
     # 对话历史记录
@@ -70,20 +70,20 @@ async def analyze_intent_with_llm(conn, text):
         intent_result = await conn.intent.detect_intent(conn, dialogue.dialogue, text)
         return intent_result
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"意图识别失败: {str(e)}")
+        conn.logger.bind(tag=TAG).error(f"意图reconocimientofalló: {str(e)}")
 
     return None
 
 
 async def process_intent_result(conn, intent_result, original_text):
-    """处理意图识别结果"""
+    """procesamiento意图reconocimientoresultado"""
     try:
-        # 尝试将结果解析为JSON
+        # 尝试将resultado解析为JSON
         intent_data = json.loads(intent_result)
 
-        # 检查是否有function_call
+        # verificar是否有function_call
         if "function_call" in intent_data:
-            # 直接从意图识别获取了function_call
+            # 直接从意图reconocimientoobtener了function_call
             conn.logger.bind(tag=TAG).debug(
                 f"检测到function_call格式的意图结果: {intent_data['function_call']['name']}"
             )
@@ -103,7 +103,7 @@ async def process_intent_result(conn, intent_result, original_text):
                     current_time, today_date, today_weekday, lunar_date = get_current_time_info()
                     
                     # 构建带上下文的基础提示
-                    context_prompt = f"""当前时间：{current_time}
+                    context_prompt = f"""actual时间：{current_time}
                                         今天日期：{today_date} ({today_weekday})
                                         今天农历：{lunar_date}
 
@@ -133,11 +133,11 @@ async def process_intent_result(conn, intent_result, original_text):
             await send_stt_message(conn, original_text)
             conn.client_abort = False
 
-            # 使用executor执行函数调用和结果处理
+            # 使用executor执行函数调用和resultadoprocesamiento
             def process_function_call():
                 conn.dialogue.put(Message(role="user", content=original_text))
 
-                # 使用统一工具处理器处理所有工具调用
+                # 使用统一工具procesamiento器procesamiento所有工具调用
                 try:
                     result = asyncio.run_coroutine_threadsafe(
                         conn.func_handler.handle_llm_function_call(
@@ -146,7 +146,7 @@ async def process_intent_result(conn, intent_result, original_text):
                         conn.loop,
                     ).result()
                 except Exception as e:
-                    conn.logger.bind(tag=TAG).error(f"工具调用失败: {e}")
+                    conn.logger.bind(tag=TAG).error(f"工具调用falló: {e}")
                     result = ActionResponse(
                         action=Action.ERROR, result=str(e), response=str(e)
                     )
@@ -156,7 +156,7 @@ async def process_intent_result(conn, intent_result, original_text):
                         text = result.response
                         if text is not None:
                             speak_txt(conn, text)
-                    elif result.action == Action.REQLLM:  # 调用函数后再请求llm生成回复
+                    elif result.action == Action.REQLLM:  # 调用函数后再solicitudllm生成回复
                         text = result.result
                         conn.dialogue.put(Message(role="tool", content=text))
                         llm_result = conn.intent.replyResult(text, original_text)
@@ -172,7 +172,7 @@ async def process_intent_result(conn, intent_result, original_text):
                             speak_txt(conn, text)
                     elif function_name != "play_music":
                         # For backward compatibility with original code
-                        # 获取当前最新的文本索引
+                        # obteneractual最新的文本索引
                         text = result.response
                         if text is None:
                             text = result.result
@@ -184,7 +184,7 @@ async def process_intent_result(conn, intent_result, original_text):
             return True
         return False
     except json.JSONDecodeError as e:
-        conn.logger.bind(tag=TAG).error(f"处理意图结果时出错: {e}")
+        conn.logger.bind(tag=TAG).error(f"procesamiento意图resultado时出错: {e}")
         return False
 
 

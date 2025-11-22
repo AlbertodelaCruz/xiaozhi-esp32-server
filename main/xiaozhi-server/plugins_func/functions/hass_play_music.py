@@ -44,7 +44,7 @@ def hass_play_music(conn, entity_id="", media_content_id="random"):
             action=Action.RESPONSE, result="退出意图已处理", response=ha_response
         )
     except Exception as e:
-        logger.bind(tag=TAG).error(f"处理音乐意图错误: {e}")
+        logger.bind(tag=TAG).error(f"procesamiento音乐意图error: {e}")
 
 
 async def handle_hass_play_music(conn, entity_id, media_content_id):

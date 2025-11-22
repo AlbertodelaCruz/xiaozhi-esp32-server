@@ -57,7 +57,7 @@ def hass_set_state(conn, entity_id="", state=None):
         ha_response = handle_hass_set_state(conn, entity_id, state)
         return ActionResponse(Action.REQLLM, ha_response, None)
     except asyncio.TimeoutError:
-        logger.bind(tag=TAG).error("设置Home Assistant状态超时")
+        logger.bind(tag=TAG).error("configurarHome Assistantestadotimeout")
         return ActionResponse(Action.ERROR, "请求超时", None)
     except Exception as e:
         error_msg = f"执行Home Assistant操作失败"
@@ -165,7 +165,7 @@ def handle_hass_set_state(conn, entity_id, state):
         data = {"entity_id": entity_id, arg: value}
     url = f"{base_url}/api/services/{domain}/{action}"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    response = requests.post(url, headers=headers, json=data, timeout=5)  # 设置5秒超时
+    response = requests.post(url, headers=headers, json=data, timeout=5)  # configurar5秒timeout
     logger.bind(tag=TAG).info(
         f"设置状态:{description},url:{url},return_code:{response.status_code}"
     )

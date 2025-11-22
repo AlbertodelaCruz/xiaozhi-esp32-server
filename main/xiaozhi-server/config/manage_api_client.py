@@ -155,7 +155,7 @@ def save_mem_local_short(mac_address: str, short_momery: str) -> Optional[Dict]:
             },
         )
     except Exception as e:
-        print(f"存储短期记忆到服务器失败: {e}")
+        print(f"Error al almacenar memoria a corto plazo en el servidor: {e}")
         return None
 
 
@@ -181,7 +181,7 @@ def report(
             },
         )
     except Exception as e:
-        print(f"TTS上报失败: {e}")
+        print(f"Error en reporte TTS: {e}")
         return None
 
 

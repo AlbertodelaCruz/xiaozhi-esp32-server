@@ -11,7 +11,7 @@ from core.utils.util import remove_punctuation_and_length
 TAG = __name__
 
 class ListenTextMessageHandler(TextMessageHandler):
-    """Listen消息处理器"""
+    """Listenmensajeprocesamiento器"""
 
     @property
     def message_type(self) -> TextMessageType:
@@ -41,7 +41,7 @@ class ListenTextMessageHandler(TextMessageHandler):
                     original_text
                 )
 
-                # 识别是否是唤醒词
+                # reconocimiento是否是唤醒词
                 is_wakeup_words = filtered_text in conn.config.get("wakeup_words")
                 # 是否开启唤醒词回复
                 enable_greeting = conn.config.get("enable_greeting", True)
@@ -53,11 +53,11 @@ class ListenTextMessageHandler(TextMessageHandler):
                     conn.client_is_speaking = False
                 elif is_wakeup_words:
                     conn.just_woken_up = True
-                    # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
+                    # 上报纯文字datos（复用ASR上报功能，但不提供audiodatos）
                     enqueue_asr_report(conn, "嘿，你好呀", [])
                     await startToChat(conn, "嘿，你好呀")
                 else:
-                    # 上报纯文字数据（复用ASR上报功能，但不提供音频数据）
+                    # 上报纯文字datos（复用ASR上报功能，但不提供audiodatos）
                     enqueue_asr_report(conn, original_text, [])
                     # 否则需要LLM对文字内容进行答复
                     await startToChat(conn, original_text)

@@ -80,24 +80,24 @@ class TTSProvider(TTSProviderBase):
 
     async def text_streaming(self, text, output_file):
         try:
-            # 使用 websockets 异步连接到 WebSocket 服务器
+            # 使用 websockets 异步conexión到 WebSocket 服务器
             async with websockets.connect(self.url) as ws:
-                # 发送开始请求
+                # enviarcomenzarsolicitud
                 start_request = {
                     "task": "tts",
                     "signal": "start"
                 }
                 await ws.send(json.dumps(start_request))
 
-                # 接收开始响应并提取 session_id
+                # recibircomenzarrespuesta并提取 session_id
                 start_response = await ws.recv()
-                start_response = json.loads(start_response)  # 解析 JSON 响应
+                start_response = json.loads(start_response)  # 解析 JSON respuesta
                 if start_response.get("status") != 0:
                     raise Exception(f"连接失败: {start_response.get('signal')}")
 
                 session_id = start_response.get("session")
 
-                # 发送待合成的文本数据
+                # enviar待合成的文本datos
                 data_request = {
                     "text": text,
                     "spk_id": self.spk_id,
@@ -105,42 +105,42 @@ class TTSProvider(TTSProviderBase):
                 await ws.send(json.dumps(data_request))
 
                 audio_chunks = b""
-                timeout_seconds = 60  # 设置超时
+                timeout_seconds = 60  # configurartimeout
                 try:
                     while True:
                         response = await asyncio.wait_for(ws.recv(), timeout=timeout_seconds)
-                        response = json.loads(response)  # 解析 JSON 响应
+                        response = json.loads(response)  # 解析 JSON respuesta
                         status = response.get("status")
 
-                        if status == 2:  # 最后一个数据包
+                        if status == 2:  # 最后一个datos包
                             break
                         else:
-                            # 拼接音频数据（base64 编码的 PCM 数据）
+                            # 拼接audiodatos（base64 编码的 PCM datos）
                             audio_chunks += base64.b64decode(response.get("audio"))
                 except asyncio.TimeoutError:
                     raise Exception(f"WebSocket 超时：等待音频数据超过 {timeout_seconds} 秒")
 
-                # 将拼接后的 PCM 数据转换为 WAV 格式
+                # 将拼接后的 PCM datos转换为 WAV 格式
                 wav_data = await self.pcm_to_wav(audio_chunks)
 
-                # 结束请求
+                # finalizarsolicitud
                 end_request = {
                     "task": "tts",
                     "signal": "end",
-                    "session": session_id  # 会话 ID 必须与开始请求中的一致
+                    "session": session_id  # 会话 ID 必须与comenzarsolicitud中的一致
                 }
                 await ws.send(json.dumps(end_request))
 
-                # 接收结束响应避免服务抛出异常
+                # recibirfinalizarrespuesta避免服务抛出异常
                 await ws.recv()
 
-                # 根据配置决定是否保存文件
+                # 根据configuración决定是否guardararchivo
                 if not self.delete_audio_file and self.save_path:
                     with open(self.save_path, "wb") as f:
                         f.write(wav_data)
-                    logger.bind(tag=TAG).info(f"音频文件已保存到: {self.save_path}")
+                    logger.bind(tag=TAG).info(f"archivo de audioyaguardar到: {self.save_path}")
                 
-                # 返回或保存音频数据
+                # 返回或guardaraudiodatos
                 if output_file:
                     with open(output_file, "wb") as file_to_save:
                         file_to_save.write(wav_data)

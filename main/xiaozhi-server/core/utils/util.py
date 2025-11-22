@@ -100,7 +100,7 @@ def get_ip_info(ip_addr, logger):
         # 导入全局缓存管理器
         from core.utils.cache.manager import cache_manager, CacheType
 
-        # 先从缓存获取
+        # 先从缓存obtener
         cached_ip_info = cache_manager.get(CacheType.IP_INFO, ip_addr)
         if cached_ip_info is not None:
             return cached_ip_info
@@ -121,7 +121,7 @@ def get_ip_info(ip_addr, logger):
 
 
 def write_json_file(file_path, data):
-    """将数据写入 JSON 文件"""
+    """将datos写入 JSON archivo"""
     with open(file_path, "w", encoding="utf-8") as file:
         json.dump(data, file, ensure_ascii=False, indent=4)
 
@@ -204,14 +204,14 @@ def check_ffmpeg_installed() -> bool:
         raise ValueError("未检测到有效的 ffmpeg 版本输出。")
 
     except (subprocess.CalledProcessError, FileNotFoundError) as e:
-        # 提取错误输出
+        # 提取error输出
         stderr_output = ""
         if isinstance(e, subprocess.CalledProcessError):
             stderr_output = (e.stderr or "").strip()
         else:
             stderr_output = str(e).strip()
 
-        # 构建基础错误提示
+        # 构建基础error提示
         error_msg = [
             "❌ 检测到 ffmpeg 无法正常运行。\n",
             "建议您：",
@@ -219,7 +219,7 @@ def check_ffmpeg_installed() -> bool:
             "2. 查阅项目安装文档，了解如何在 conda 环境中安装 ffmpeg。\n",
         ]
 
-        # 🎯 针对具体错误信息提供额外提示
+        # 🎯 针对具体error信息提供额外提示
         if "libiconv.so.2" in stderr_output:
             error_msg.append("⚠️ 发现缺少依赖库：libiconv.so.2")
             error_msg.append("解决方法：在当前 conda 环境中执行：")
@@ -251,11 +251,11 @@ def extract_json_from_string(input_string):
 def audio_to_data_stream(
     audio_file_path, is_opus=True, callback: Callable[[Any], Any] = None
 ) -> None:
-    # 获取文件后缀名
+    # obtenerarchivo后缀名
     file_type = os.path.splitext(audio_file_path)[1]
     if file_type:
         file_type = file_type.lstrip(".")
-    # 读取音频文件，-nostdin 参数：不要从标准输入读取数据，否则FFmpeg会阻塞
+    # 读取archivo de audio，-nostdin 参数：不要从标准输入读取datos，否则FFmpeg会阻塞
     audio = AudioSegment.from_file(
         audio_file_path, format=file_type, parameters=["-nostdin"]
     )
@@ -263,7 +263,7 @@ def audio_to_data_stream(
     # 转换为单声道/16kHz采样率/16位小端编码（确保与编码器匹配）
     audio = audio.set_channels(1).set_frame_rate(16000).set_sample_width(2)
 
-    # 获取原始PCM数据（16位小端）
+    # obtener原始PCMdatos（16位小端）
     raw_data = audio.raw_data
     pcm_to_data_stream(raw_data, is_opus, callback)
 
@@ -275,11 +275,11 @@ def audio_to_data(audio_file_path: str, is_opus: bool = True) -> list[bytes]:
         audio_file_path: 音频文件路径
         is_opus: 是否进行Opus编码
     """
-    # 获取文件后缀名
+    # obtenerarchivo后缀名
     file_type = os.path.splitext(audio_file_path)[1]
     if file_type:
         file_type = file_type.lstrip(".")
-    # 读取音频文件，-nostdin 参数：不要从标准输入读取数据，否则FFmpeg会阻塞
+    # 读取archivo de audio，-nostdin 参数：不要从标准输入读取datos，否则FFmpeg会阻塞
     audio = AudioSegment.from_file(
         audio_file_path, format=file_type, parameters=["-nostdin"]
     )
@@ -287,10 +287,10 @@ def audio_to_data(audio_file_path: str, is_opus: bool = True) -> list[bytes]:
     # 转换为单声道/16kHz采样率/16位小端编码（确保与编码器匹配）
     audio = audio.set_channels(1).set_frame_rate(16000).set_sample_width(2)
 
-    # 获取原始PCM数据（16位小端）
+    # obtener原始PCMdatos（16位小端）
     raw_data = audio.raw_data
 
-    # 初始化Opus编码器
+    # inicializaciónOpus编码器
     encoder = opuslib_next.Encoder(16000, 1, opuslib_next.APPLICATION_AUDIO)
 
     # 编码参数
@@ -298,9 +298,9 @@ def audio_to_data(audio_file_path: str, is_opus: bool = True) -> list[bytes]:
     frame_size = int(16000 * frame_duration / 1000)  # 960 samples/frame
 
     datas = []
-    # 按帧处理所有音频数据（包括最后一帧可能补零）
+    # 按帧procesamiento所有audiodatos（包括最后一帧可能补零）
     for i in range(0, len(raw_data), frame_size * 2):  # 16bit=2bytes/sample
-        # 获取当前帧的二进制数据
+        # obteneractual帧的二进制datos
         chunk = raw_data[i : i + frame_size * 2]
 
         # 如果最后一帧不足，补零
@@ -308,9 +308,9 @@ def audio_to_data(audio_file_path: str, is_opus: bool = True) -> list[bytes]:
             chunk += b"\x00" * (frame_size * 2 - len(chunk))
 
         if is_opus:
-            # 转换为numpy数组处理
+            # 转换为numpy数组procesamiento
             np_frame = np.frombuffer(chunk, dtype=np.int16)
-            # 编码Opus数据
+            # 编码Opusdatos
             frame_data = encoder.encode(np_frame.tobytes(), frame_size)
         else:
             frame_data = chunk if isinstance(chunk, bytes) else bytes(chunk)
@@ -340,16 +340,16 @@ def audio_bytes_to_data_stream(
 
 
 def pcm_to_data_stream(raw_data, is_opus=True, callback: Callable[[Any], Any] = None):
-    # 初始化Opus编码器
+    # inicializaciónOpus编码器
     encoder = opuslib_next.Encoder(16000, 1, opuslib_next.APPLICATION_AUDIO)
 
     # 编码参数
     frame_duration = 60  # 60ms per frame
     frame_size = int(16000 * frame_duration / 1000)  # 960 samples/frame
 
-    # 按帧处理所有音频数据（包括最后一帧可能补零）
+    # 按帧procesamiento所有audiodatos（包括最后一帧可能补零）
     for i in range(0, len(raw_data), frame_size * 2):  # 16bit=2bytes/sample
-        # 获取当前帧的二进制数据
+        # obteneractual帧的二进制datos
         chunk = raw_data[i : i + frame_size * 2]
 
         # 如果最后一帧不足，补零
@@ -357,9 +357,9 @@ def pcm_to_data_stream(raw_data, is_opus=True, callback: Callable[[Any], Any] = 
             chunk += b"\x00" * (frame_size * 2 - len(chunk))
 
         if is_opus:
-            # 转换为numpy数组处理
+            # 转换为numpy数组procesamiento
             np_frame = np.frombuffer(chunk, dtype=np.int16)
-            # 编码Opus数据
+            # 编码Opusdatos
             frame_data = encoder.encode(np_frame.tobytes(), frame_size)
             callback(frame_data)
         else:
@@ -486,7 +486,7 @@ def filter_sensitive_info(config: dict) -> dict:
 
 
 def get_vision_url(config: dict) -> str:
-    """获取 vision URL
+    """obtener vision URL
 
     Args:
         config: 配置字典
@@ -513,7 +513,7 @@ def is_valid_image_file(file_data: bytes) -> bool:
     Returns:
         bool: 如果是有效的图片格式返回True，否则返回False
     """
-    # 常见图片格式的魔数（文件头）
+    # 常见图片格式的魔数（archivo头）
     image_signatures = {
         b"\xff\xd8\xff": "JPEG",
         b"\x89PNG\r\n\x1a\n": "PNG",
@@ -525,7 +525,7 @@ def is_valid_image_file(file_data: bytes) -> bool:
         b"RIFF": "WEBP",
     }
 
-    # 检查文件头是否匹配任何已知的图片格式
+    # verificararchivo头是否匹配任何ya知的图片格式
     for signature in image_signatures:
         if file_data.startswith(signature):
             return True
@@ -549,15 +549,15 @@ def validate_mcp_endpoint(mcp_endpoint: str) -> bool:
     Returns:
         bool: 是否有效
     """
-    # 1. 检查是否以ws开头
+    # 1. verificar是否以ws开头
     if not mcp_endpoint.startswith("ws"):
         return False
 
-    # 2. 检查是否包含key、call字样
+    # 2. verificar是否包含key、call字样
     if "key" in mcp_endpoint.lower() or "call" in mcp_endpoint.lower():
         return False
 
-    # 3. 检查是否包含/mcp/字样
+    # 3. verificar是否包含/mcp/字样
     if "/mcp/" not in mcp_endpoint:
         return False
 

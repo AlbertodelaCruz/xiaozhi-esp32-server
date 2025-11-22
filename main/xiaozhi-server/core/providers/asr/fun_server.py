@@ -115,7 +115,7 @@ class ASRProvider(ASRProviderBase):
             pcm_data = self.decode_opus(opus_data)
         combined_pcm_data = b"".join(pcm_data)
 
-        # 判断是否保存为WAV文件
+        # 判断是否guardar为WAVarchivo
         if self.delete_audio_file:
             pass
         else:

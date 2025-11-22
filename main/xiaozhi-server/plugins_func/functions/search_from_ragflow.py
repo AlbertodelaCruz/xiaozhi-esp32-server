@@ -25,7 +25,7 @@ SEARCH_FROM_RAGFLOW_FUNCTION_DESC = {
     "search_from_ragflow", SEARCH_FROM_RAGFLOW_FUNCTION_DESC, ToolType.SYSTEM_CTL
 )
 def search_from_ragflow(conn, question=None):
-    # 确保字符串参数正确处理编码
+    # 确保字符串参数正确procesamiento编码
     if question and isinstance(question, str):
         # 确保问题参数是UTF-8编码的字符串
         pass
@@ -43,7 +43,7 @@ def search_from_ragflow(conn, question=None):
     payload = {"question": question, "dataset_ids": dataset_ids}
 
     try:
-        # 使用ensure_ascii=False确保JSON序列化时正确处理中文
+        # 使用ensure_ascii=False确保JSON序列化时正确procesamiento中文
         response = requests.post(
             url,
             json=payload,
@@ -52,12 +52,12 @@ def search_from_ragflow(conn, question=None):
             verify=False,
         )
 
-        # 显式设置响应的编码为utf-8
+        # 显式configurarrespuesta的编码为utf-8
         response.encoding = "utf-8"
 
         response.raise_for_status()
 
-        # 先获取文本内容，然后手动处理JSON解码
+        # 先obtener文本内容，然后手动procesamientoJSON解码
         response_text = response.text
         import json
 
@@ -65,7 +65,7 @@ def search_from_ragflow(conn, question=None):
 
         if result.get("code") != 0:
             error_detail = response.get("error", {}).get("detail", "")
-            # 安全地记录错误信息
+            # 安全地记录error信息
             logger.bind(tag=TAG).error(
                 "从RAGflow获取信息失败，原因：%s", str(error_detail)
             )
@@ -76,7 +76,7 @@ def search_from_ragflow(conn, question=None):
         for chunk in chunks:
             content = chunk.get("content", "")
             if content:
-                # 安全地处理内容字符串
+                # 安全地procesamiento内容字符串
                 if isinstance(content, str):
                     contents.append(content)
                 elif isinstance(content, bytes):
@@ -95,5 +95,5 @@ def search_from_ragflow(conn, question=None):
 
     except Exception as e:
         # 使用安全的方式记录异常，避免编码问题
-        logger.bind(tag=TAG).error("从RAGflow获取信息失败，原因：%s", str(e))
+        logger.bind(tag=TAG).error("从RAGflowobtener信息falló，原因：%s", str(e))
         return ActionResponse(Action.RESPONSE, None, "RAG接口返回异常")

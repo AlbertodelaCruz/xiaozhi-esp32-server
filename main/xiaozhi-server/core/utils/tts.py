@@ -8,50 +8,50 @@ logger = setup_logging()
 
 punctuation_set = {
     "，",
-    ",",  # 中文逗号 + 英文逗号
+    ",",  # Coma china + coma inglesa
     "。",
-    ".",  # 中文句号 + 英文句号
+    ".",  # Punto chino + punto inglés
     "！",
-    "!",  # 中文感叹号 + 英文感叹号
-    "“",
-    "”",
-    '"',  # 中文双引号 + 英文引号
+    "!",  # Signo de exclamación chino + inglés
+    """,
+    """,
+    '"',  # Comillas dobles chinas + comillas inglesas
     "：",
-    ":",  # 中文冒号 + 英文冒号
+    ":",  # Dos puntos chinos + dos puntos ingleses
     "-",
-    "－",  # 英文连字符 + 中文全角横线
-    "、",  # 中文顿号
+    "－",  # Guion inglés + línea horizontal china de ancho completo
+    "、",  # Coma enumerativa china
     "[",
-    "]",  # 方括号
+    "]",  # Corchetes
     "【",
-    "】",  # 中文方括号
-    "~",  # 波浪号
+    "】",  # Corchetes chinos
+    "~",  # Tilde
 }
 
 def create_instance(class_name, *args, **kwargs):
-    # 创建TTS实例
+    # Crear instancia de TTS
     if os.path.exists(os.path.join('core', 'providers', 'tts', f'{class_name}.py')):
         lib_name = f'core.providers.tts.{class_name}'
         if lib_name not in sys.modules:
             sys.modules[lib_name] = importlib.import_module(f'{lib_name}')
         return sys.modules[lib_name].TTSProvider(*args, **kwargs)
 
-    raise ValueError(f"不支持的TTS类型: {class_name}，请检查该配置的type是否设置正确")
+    raise ValueError(f"Tipo de TTS no soportado: {class_name}, por favor verifica que el 'type' de la configuración esté correctamente establecido")
 
 
 class MarkdownCleaner:
     """
-    封装 Markdown 清理逻辑：直接用 MarkdownCleaner.clean_markdown(text) 即可
+    Encapsula la lógica de limpieza de Markdown: usa directamente MarkdownCleaner.clean_markdown(text)
     """
-    # 公式字符
+    # Caracteres de fórmulas
     NORMAL_FORMULA_CHARS = re.compile(r'[a-zA-Z\\^_{}\+\-\(\)\[\]=]')
 
     @staticmethod
     def _replace_inline_dollar(m: re.Match) -> str:
         """
-        只要捕获到完整的 "$...$":
-          - 如果内部有典型公式字符 => 去掉两侧 $
-          - 否则 (纯数字/货币等) => 保留 "$...$"
+        Al capturar un "$...$" completo:
+          - Si contiene caracteres típicos de fórmula => eliminar los $ de ambos lados
+          - De lo contrario (números puros/moneda, etc.) => mantener "$...$"
         """
         content = m.group(1)
         if MarkdownCleaner.NORMAL_FORMULA_CHARS.search(content):
@@ -62,7 +62,7 @@ class MarkdownCleaner:
     @staticmethod
     def _replace_table_block(match: re.Match) -> str:
         """
-        当匹配到一个整段表格块时，回调该函数。
+        Función de callback cuando se encuentra un bloque de tabla completo.
         """
         block_text = match.group('table_block')
         lines = block_text.strip('\n').split('\n')
@@ -84,11 +84,11 @@ class MarkdownCleaner:
 
         lines_for_tts = []
         if len(parsed_table) == 1:
-            # 只有一行
+            # Solo una fila
             only_line_str = ", ".join(parsed_table[0])
-            lines_for_tts.append(f"单行表格：{only_line_str}")
+            lines_for_tts.append(f"Tabla de una sola fila: {only_line_str}")
         else:
-            lines_for_tts.append(f"表头是：{', '.join(headers)}")
+            lines_for_tts.append(f"Los encabezados son: {', '.join(headers)}")
             for i, row in enumerate(data_rows, start=1):
                 row_str_list = []
                 for col_index, cell_val in enumerate(row):
@@ -96,41 +96,42 @@ class MarkdownCleaner:
                         row_str_list.append(f"{headers[col_index]} = {cell_val}")
                     else:
                         row_str_list.append(cell_val)
-                lines_for_tts.append(f"第 {i} 行：{', '.join(row_str_list)}")
+                lines_for_tts.append(f"Fila {i}: {', '.join(row_str_list)}")
 
         return "\n".join(lines_for_tts) + "\n"
 
-    # 预编译所有正则表达式（按执行频率排序）
-    # 这里要把 replace_xxx 的静态方法放在最前定义，以便在列表里能正确引用它们。
+    # Precompilar todas las expresiones regulares (ordenadas por frecuencia de ejecución)
+    # Los métodos estáticos replace_xxx deben definirse primero para poder referenciarlos correctamente en la lista.
     REGEXES = [
-        (re.compile(r'```.*?```', re.DOTALL), ''),  # 代码块
-        (re.compile(r'^#+\s*', re.MULTILINE), ''),  # 标题
-        (re.compile(r'(\*\*|__)(.*?)\1'), r'\2'),  # 粗体
-        (re.compile(r'(\*|_)(?=\S)(.*?)(?<=\S)\1'), r'\2'),  # 斜体
-        (re.compile(r'!\[.*?\]\(.*?\)'), ''),  # 图片
-        (re.compile(r'\[(.*?)\]\(.*?\)'), r'\1'),  # 链接
-        (re.compile(r'^\s*>+\s*', re.MULTILINE), ''),  # 引用
+        (re.compile(r'```.*?```', re.DOTALL), ''),  # Bloques de código
+        (re.compile(r'^#+\s*', re.MULTILINE), ''),  # Títulos
+        (re.compile(r'(\*\*|__)(.*?)\1'), r'\2'),  # Negrita
+        (re.compile(r'(\*|_)(?=\S)(.*?)(?<=\S)\1'), r'\2'),  # Cursiva
+        (re.compile(r'!\[.*?\]\(.*?\)'), ''),  # Imágenes
+        (re.compile(r'\[(.*?)\]\(.*?\)'), r'\1'),  # Enlaces
+        (re.compile(r'^\s*>+\s*', re.MULTILINE), ''),  # Citas
         (
             re.compile(r'(?P<table_block>(?:^[^\n]*\|[^\n]*\n)+)', re.MULTILINE),
             _replace_table_block
         ),
-        (re.compile(r'^\s*[*+-]\s*', re.MULTILINE), '- '),  # 列表
-        (re.compile(r'\$\$.*?\$\$', re.DOTALL), ''),  # 块级公式
+        (re.compile(r'^\s*[*+-]\s*', re.MULTILINE), '- '),  # Listas
+        (re.compile(r'\$\$.*?\$\$', re.DOTALL), ''),  # Fórmulas de bloque
         (
             re.compile(r'(?<![A-Za-z0-9])\$([^\n$]+)\$(?![A-Za-z0-9])'),
             _replace_inline_dollar
         ),
-        (re.compile(r'\n{2,}'), '\n'),  # 多余空行
+        (re.compile(r'\n{2,}'), '\n'),  # Líneas en blanco redundantes
     ]
 
     @staticmethod
     def clean_markdown(text: str) -> str:
         """
-        主入口方法：依序执行所有正则，移除或替换 Markdown 元素
+        Método de entrada principal: ejecuta secuencialmente todas las expresiones regulares,
+        elimina o reemplaza elementos de Markdown
         """
-        # 检查文本是否全为英文和基本标点符号
+        # Verificar si el texto es completamente en inglés y puntuación básica
         if text and all((c.isascii() or c.isspace() or c in punctuation_set) for c in text):
-            # 保留原始空格，直接返回
+            # Preservar espacios originales, retornar directamente
             return text
 
         for regex, replacement in MarkdownCleaner.REGEXES:

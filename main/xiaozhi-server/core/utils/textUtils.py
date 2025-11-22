@@ -38,11 +38,11 @@ EMOJI_RANGES = [
 def get_string_no_punctuation_or_emoji(s):
     """去除字符串首尾的空格、标点符号和表情符号"""
     chars = list(s)
-    # 处理开头的字符
+    # procesamiento开头的字符
     start = 0
     while start < len(chars) and is_punctuation_or_emoji(chars[start]):
         start += 1
-    # 处理结尾的字符
+    # procesamiento结尾的字符
     end = len(chars) - 1
     while end >= start and is_punctuation_or_emoji(chars[end]):
         end -= 1
@@ -50,7 +50,7 @@ def get_string_no_punctuation_or_emoji(s):
 
 
 def is_punctuation_or_emoji(char):
-    """检查字符是否为空格、指定标点或表情符号"""
+    """verificar字符是否为空格、指定标点或表情符号"""
     # 定义需要去除的中英文标点（包括全角/半角）
     punctuation_set = {
         "，",
@@ -78,7 +78,7 @@ def is_punctuation_or_emoji(char):
 
 
 async def get_emotion(conn, text):
-    """获取文本内的情绪消息"""
+    """obtener文本内的情绪mensaje"""
     emoji = "🙂"
     emotion = "happy"
     for char in text:
@@ -98,12 +98,12 @@ async def get_emotion(conn, text):
             )
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).warning(f"发送情绪表情失败，错误:{e}")
+        conn.logger.bind(tag=TAG).warning(f"enviar情绪表情falló，error:{e}")
     return
 
 
 def is_emoji(char):
-    """检查字符是否为emoji表情"""
+    """verificar字符是否为emoji表情"""
     code_point = ord(char)
     return any(start <= code_point <= end for start, end in EMOJI_RANGES)
 

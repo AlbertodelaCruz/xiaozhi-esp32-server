@@ -40,7 +40,7 @@ def play_music(conn, song_name: str):
             f"播放音乐 {song_name}" if song_name != "random" else "随机播放音乐"
         )
 
-        # 检查事件循环状态
+        # verificar事件循环estado
         if not conn.loop.is_running():
             conn.logger.bind(tag=TAG).error("事件循环未运行，无法提交任务")
             return ActionResponse(
@@ -52,13 +52,13 @@ def play_music(conn, song_name: str):
             handle_music_command(conn, music_intent)  # 封装异步逻辑
         )
 
-        # 非阻塞回调处理
+        # 非阻塞回调procesamiento
         def handle_done(f):
             try:
-                f.result()  # 可在此处理成功逻辑
+                f.result()  # 可在此procesamientoexitosamente逻辑
                 conn.logger.bind(tag=TAG).info("播放完成")
             except Exception as e:
-                conn.logger.bind(tag=TAG).error(f"播放失败: {e}")
+                conn.logger.bind(tag=TAG).error(f"播放falló: {e}")
 
         task.add_done_callback(handle_done)
 
@@ -66,7 +66,7 @@ def play_music(conn, song_name: str):
             action=Action.NONE, result="指令已接收", response="正在为您播放音乐"
         )
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"处理音乐意图错误: {e}")
+        conn.logger.bind(tag=TAG).error(f"procesamiento音乐意图error: {e}")
         return ActionResponse(
             action=Action.RESPONSE, result=str(e), response="播放音乐时出错了"
         )
@@ -101,13 +101,13 @@ def get_music_files(music_dir, music_ext):
     music_files = []
     music_file_names = []
     for file in music_dir.rglob("*"):
-        # 判断是否是文件
+        # 判断是否是archivo
         if file.is_file():
-            # 获取文件扩展名
+            # obtenerarchivo扩展名
             ext = file.suffix.lower()
             # 判断扩展名是否在列表中
             if ext in music_ext:
-                # 添加相对路径
+                # 添加相对ruta
                 music_files.append(str(file.relative_to(music_dir)))
                 music_file_names.append(
                     os.path.splitext(str(file.relative_to(music_dir)))[0]
@@ -121,7 +121,7 @@ def initialize_music_handler(conn):
         if "play_music" in conn.config["plugins"]:
             MUSIC_CACHE["music_config"] = conn.config["plugins"]["play_music"]
             MUSIC_CACHE["music_dir"] = os.path.abspath(
-                MUSIC_CACHE["music_config"].get("music_dir", "./music")  # 默认路径修改
+                MUSIC_CACHE["music_config"].get("music_dir", "./music")  # 默认ruta修改
             )
             MUSIC_CACHE["music_ext"] = MUSIC_CACHE["music_config"].get(
                 "music_ext", (".mp3", ".wav", ".p3")
@@ -133,7 +133,7 @@ def initialize_music_handler(conn):
             MUSIC_CACHE["music_dir"] = os.path.abspath("./music")
             MUSIC_CACHE["music_ext"] = (".mp3", ".wav", ".p3")
             MUSIC_CACHE["refresh_time"] = 60
-        # 获取音乐文件列表
+        # obtener音乐archivo列表
         MUSIC_CACHE["music_files"], MUSIC_CACHE["music_file_names"] = get_music_files(
             MUSIC_CACHE["music_dir"], MUSIC_CACHE["music_ext"]
         )
@@ -145,14 +145,14 @@ async def handle_music_command(conn, text):
     initialize_music_handler(conn)
     global MUSIC_CACHE
 
-    """处理音乐播放指令"""
+    """procesamiento音乐播放指令"""
     clean_text = re.sub(r"[^\w\s]", "", text).strip()
-    conn.logger.bind(tag=TAG).debug(f"检查是否是音乐命令: {clean_text}")
+    conn.logger.bind(tag=TAG).debug(f"verificar是否是音乐命令: {clean_text}")
 
     # 尝试匹配具体歌名
     if os.path.exists(MUSIC_CACHE["music_dir"]):
         if time.time() - MUSIC_CACHE["scan_time"] > MUSIC_CACHE["refresh_time"]:
-            # 刷新音乐文件列表
+            # 刷新音乐archivo列表
             MUSIC_CACHE["music_files"], MUSIC_CACHE["music_file_names"] = (
                 get_music_files(MUSIC_CACHE["music_dir"], MUSIC_CACHE["music_ext"])
             )
@@ -165,14 +165,14 @@ async def handle_music_command(conn, text):
                 conn.logger.bind(tag=TAG).info(f"找到最匹配的歌曲: {best_match}")
                 await play_local_music(conn, specific_file=best_match)
                 return True
-    # 检查是否是通用播放音乐命令
+    # verificar是否是通用播放音乐命令
     await play_local_music(conn)
     return True
 
 
 def _get_random_play_prompt(song_name):
     """生成随机播放引导语"""
-    # 移除文件扩展名
+    # 移除archivo扩展名
     clean_name = os.path.splitext(song_name)[0]
     prompts = [
         f"正在为您播放，《{clean_name}》",
@@ -183,13 +183,13 @@ def _get_random_play_prompt(song_name):
         f"接下来请欣赏，《{clean_name}》",
         f"此刻为您献上，《{clean_name}》",
     ]
-    # 直接使用random.choice，不设置seed
+    # 直接使用random.choice，不configurarseed
     return random.choice(prompts)
 
 
 async def play_local_music(conn, specific_file=None):
     global MUSIC_CACHE
-    """播放本地音乐文件"""
+    """播放本地音乐archivo"""
     try:
         if not os.path.exists(MUSIC_CACHE["music_dir"]):
             conn.logger.bind(tag=TAG).error(
@@ -197,19 +197,19 @@ async def play_local_music(conn, specific_file=None):
             )
             return
 
-        # 确保路径正确性
+        # 确保ruta正确性
         if specific_file:
             selected_music = specific_file
             music_path = os.path.join(MUSIC_CACHE["music_dir"], specific_file)
         else:
             if not MUSIC_CACHE["music_files"]:
-                conn.logger.bind(tag=TAG).error("未找到MP3音乐文件")
+                conn.logger.bind(tag=TAG).error("未找到MP3音乐archivo")
                 return
             selected_music = random.choice(MUSIC_CACHE["music_files"])
             music_path = os.path.join(MUSIC_CACHE["music_dir"], selected_music)
 
         if not os.path.exists(music_path):
-            conn.logger.bind(tag=TAG).error(f"选定的音乐文件不存在: {music_path}")
+            conn.logger.bind(tag=TAG).error(f"选定的音乐archivo不存在: {music_path}")
             return
         text = _get_random_play_prompt(selected_music)
         await send_stt_message(conn, text)
@@ -249,5 +249,5 @@ async def play_local_music(conn, specific_file=None):
             )
 
     except Exception as e:
-        conn.logger.bind(tag=TAG).error(f"播放音乐失败: {str(e)}")
-        conn.logger.bind(tag=TAG).error(f"详细错误: {traceback.format_exc()}")
+        conn.logger.bind(tag=TAG).error(f"播放音乐falló: {str(e)}")
+        conn.logger.bind(tag=TAG).error(f"详细error: {traceback.format_exc()}")

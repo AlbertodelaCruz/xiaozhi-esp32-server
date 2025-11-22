@@ -1,4 +1,4 @@
-"""IoT设备支持模块，提供IoT设备描述符和状态处理"""
+"""IoT设备支持模块，提供IoT设备描述符和estadoprocesamiento"""
 
 import asyncio
 from config.logger import setup_logging
@@ -9,7 +9,7 @@ logger = setup_logging()
 
 
 async def handleIotDescriptors(conn, descriptors):
-    """处理物联网描述"""
+    """procesamiento物联网描述"""
     wait_max_time = 5
     while (
         not hasattr(conn, "func_handler")
@@ -19,7 +19,7 @@ async def handleIotDescriptors(conn, descriptors):
         await asyncio.sleep(1)
         wait_max_time -= 1
         if wait_max_time <= 0:
-            logger.bind(tag=TAG).debug("连接对象没有func_handler")
+            logger.bind(tag=TAG).debug("conexión对象没有func_handler")
             return
 
     functions_changed = False
@@ -29,7 +29,7 @@ async def handleIotDescriptors(conn, descriptors):
         if "properties" not in descriptor and "methods" not in descriptor:
             continue
 
-        # 处理缺失properties的情况
+        # procesamiento缺失properties的情况
         if "properties" not in descriptor:
             descriptor["properties"] = {}
             # 从methods中提取所有参数作为properties
@@ -55,14 +55,14 @@ async def handleIotDescriptors(conn, descriptors):
 
     # 如果注册了新函数，更新function描述列表
     if functions_changed and hasattr(conn, "func_handler"):
-        # 注册IoT工具到统一工具处理器
+        # 注册IoT工具到统一工具procesamiento器
         await conn.func_handler.register_iot_tools(descriptors)
 
         conn.func_handler.current_support_functions()
 
 
 async def handleIotStatus(conn, states):
-    """处理物联网状态"""
+    """procesamiento物联网estado"""
     for state in states:
         for key, value in conn.iot_descriptors.items():
             if key == state["name"]:

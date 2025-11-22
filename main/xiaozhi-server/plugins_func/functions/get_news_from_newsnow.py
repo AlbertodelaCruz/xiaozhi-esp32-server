@@ -47,40 +47,40 @@ CHANNEL_MAP = {
 }
 
 
-# 默认新闻来源字典，当配置中没有指定时使用
+# 默认新闻来源字典，当configuración中没有指定时使用
 DEFAULT_NEWS_SOURCES = "澎湃新闻;百度热搜;财联社"
 
 
 def get_news_sources_from_config(conn):
-    """从配置中获取新闻源字符串"""
+    """从configuración中obtener新闻源字符串"""
     try:
-        # 尝试从插件配置中获取新闻源
+        # 尝试从插件configuración中obtener新闻源
         if (
             conn.config.get("plugins")
             and conn.config["plugins"].get("get_news_from_newsnow")
             and conn.config["plugins"]["get_news_from_newsnow"].get("news_sources")
         ):
-            # 获取配置的新闻源字符串
+            # obtenerconfiguración的新闻源字符串
             news_sources_config = conn.config["plugins"]["get_news_from_newsnow"][
                 "news_sources"
             ]
 
             if isinstance(news_sources_config, str) and news_sources_config.strip():
-                logger.bind(tag=TAG).debug(f"使用配置的新闻源: {news_sources_config}")
+                logger.bind(tag=TAG).debug(f"使用configuración的新闻源: {news_sources_config}")
                 return news_sources_config
             else:
-                logger.bind(tag=TAG).warning("新闻源配置为空或格式错误，使用默认配置")
+                logger.bind(tag=TAG).warning("新闻源configuración为空或格式error，使用默认configuración")
         else:
-            logger.bind(tag=TAG).debug("未找到新闻源配置，使用默认配置")
+            logger.bind(tag=TAG).debug("未找到新闻源configuración，使用默认configuración")
 
         return DEFAULT_NEWS_SOURCES
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻源配置失败: {e}，使用默认配置")
+        logger.bind(tag=TAG).error(f"obtener新闻源configuraciónfalló: {e}，使用默认configuración")
         return DEFAULT_NEWS_SOURCES
 
 
-# 从CHANNEL_MAP获取所有可用的新闻源名称
+# 从CHANNEL_MAPobtener所有可用的新闻源名称
 available_sources = list(CHANNEL_MAP.keys())
 example_sources_str = "、".join(available_sources)
 
@@ -117,7 +117,7 @@ GET_NEWS_FROM_NEWSNOW_FUNCTION_DESC = {
 
 
 def fetch_news_from_api(conn, source="thepaper"):
-    """从API获取新闻列表"""
+    """从APIobtener新闻列表"""
     try:
         api_url = f"https://newsnow.busiyi.world/api/s?id={source}"
         if conn.config["plugins"].get("get_news_from_newsnow") and conn.config[
@@ -134,16 +134,16 @@ def fetch_news_from_api(conn, source="thepaper"):
         if "items" in data:
             return data["items"]
         else:
-            logger.bind(tag=TAG).error(f"获取新闻API响应格式错误: {data}")
+            logger.bind(tag=TAG).error(f"obtener新闻APIrespuesta格式error: {data}")
             return []
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻API失败: {e}")
+        logger.bind(tag=TAG).error(f"obtener新闻APIfalló: {e}")
         return []
 
 
 def fetch_news_detail(url):
-    """获取新闻详情页内容并使用MarkItDown清理HTML"""
+    """obtener新闻详情页内容并使用MarkItDown清理HTML"""
     try:
         headers = {"User-Agent": "Mozilla/5.0"}
         response = requests.get(url, headers=headers, timeout=10)
@@ -153,7 +153,7 @@ def fetch_news_detail(url):
         md = MarkItDown(enable_plugins=False)
         result = md.convert(response)
 
-        # 获取清理后的文本内容
+        # obtener清理后的文本内容
         clean_text = result.text_content
 
         # 如果清理后的内容为空，返回提示信息
@@ -163,7 +163,7 @@ def fetch_news_detail(url):
 
         return clean_text
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻详情失败: {e}")
+        logger.bind(tag=TAG).error(f"obtener新闻详情falló: {e}")
         return "无法获取详细内容"
 
 
@@ -175,12 +175,12 @@ def fetch_news_detail(url):
 def get_news_from_newsnow(
     conn, source: str = "澎湃新闻", detail: bool = False, lang: str = "zh_CN"
 ):
-    """获取新闻并随机选择一条进行播报，或获取上一条新闻的详细内容"""
+    """obtener新闻并随机选择一条进行播报，或obtener上一条新闻的详细内容"""
     try:
-        # 获取当前配置的新闻源
+        # obteneractualconfiguración的新闻源
         news_sources = get_news_sources_from_config(conn)
 
-        # 如果detail为True，获取上一条新闻的详细内容
+        # 如果detail为True，obtener上一条新闻的详细内容
         detail = str(detail).lower() == "true"
         if detail:
             if (
@@ -208,7 +208,7 @@ def get_news_from_newsnow(
                 f"获取新闻详情: {title}, 来源: {source_name}, URL={url}"
             )
 
-            # 获取新闻详情
+            # obtener新闻详情
             detail_content = fetch_news_detail(url)
 
             if not detail_content or detail_content == "无法获取详细内容":
@@ -230,16 +230,16 @@ def get_news_from_newsnow(
 
             return ActionResponse(Action.REQLLM, detail_report, None)
 
-        # 否则，获取新闻列表并随机选择一条
+        # 否则，obtener新闻列表并随机选择一条
         # 将中文名称转换为英文ID
         english_source_id = None
 
-        # 检查输入的中文名称是否在配置的新闻源中
+        # verificar输入的中文名称是否在configuración的新闻源中
         news_sources_list = [
             name.strip() for name in news_sources.split(";") if name.strip()
         ]
         if source in news_sources_list:
-            # 如果输入的中文名称在配置的新闻源中，在 CHANNEL_MAP 中查找对应的英文ID
+            # 如果输入的中文名称在configuración的新闻源中，在 CHANNEL_MAP 中查找对应的英文ID
             english_source_id = CHANNEL_MAP.get(source)
 
         # 如果找不到对应的英文ID，使用默认源
@@ -248,9 +248,9 @@ def get_news_from_newsnow(
             english_source_id = "thepaper"
             source = "澎湃新闻"
 
-        logger.bind(tag=TAG).info(f"获取新闻: 新闻源={source}({english_source_id})")
+        logger.bind(tag=TAG).info(f"obtener新闻: 新闻源={source}({english_source_id})")
 
-        # 获取新闻列表
+        # obtener新闻列表
         news_items = fetch_news_from_api(conn, english_source_id)
 
         if not news_items:
@@ -263,7 +263,7 @@ def get_news_from_newsnow(
         # 随机选择一条新闻
         selected_news = random.choice(news_items)
 
-        # 保存当前新闻链接到连接对象，以便后续查询详情
+        # guardaractual新闻链接到conexión对象，以便后续查询详情
         if not hasattr(conn, "last_newsnow_link"):
             conn.last_newsnow_link = {}
         conn.last_newsnow_link = {
@@ -284,7 +284,7 @@ def get_news_from_newsnow(
         return ActionResponse(Action.REQLLM, news_report, None)
 
     except Exception as e:
-        logger.bind(tag=TAG).error(f"获取新闻出错: {e}")
+        logger.bind(tag=TAG).error(f"obtener新闻出错: {e}")
         return ActionResponse(
             Action.REQLLM, "抱歉，获取新闻时发生错误，请稍后再试。", None
         )

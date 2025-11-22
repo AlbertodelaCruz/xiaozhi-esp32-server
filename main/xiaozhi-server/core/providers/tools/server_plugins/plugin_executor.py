@@ -47,13 +47,13 @@ class ServerPluginExecutor(ToolExecutor):
             )
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有注册的服务端插件工具"""
+        """obtener所有注册的服务端插件工具"""
         tools = {}
 
-        # 获取必要的函数
+        # obtener必要的函数
         necessary_functions = ["handle_exit_intent", "get_lunar"]
 
-        # 获取配置中的函数
+        # obtenerconfiguración中的函数
         config_functions = self.config["Intent"][
             self.config["selected_module"]["Intent"]
         ].get("functions", [])
@@ -71,7 +71,7 @@ class ServerPluginExecutor(ToolExecutor):
         for func_name in all_required_functions:
             func_item = all_function_registry.get(func_name)
             if func_item:
-                # 从函数注册中获取描述
+                # 从函数注册中obtener描述
                 fun_description = (
                     self.config.get("plugins", {})
                     .get(func_name, {})
@@ -93,5 +93,5 @@ class ServerPluginExecutor(ToolExecutor):
         return tools
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的服务端插件工具"""
+        """verificar是否有指定的服务端插件工具"""
         return tool_name in all_function_registry

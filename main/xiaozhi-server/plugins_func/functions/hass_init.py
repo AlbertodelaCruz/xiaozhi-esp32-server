@@ -30,7 +30,7 @@ def initialize_hass_handler(conn):
     if not conn.load_function_plugin:
         return ha_config
 
-    # 确定配置来源
+    # 确定configuración来源
     config_source = (
         "home_assistant"
         if conn.config["plugins"].get("home_assistant")
@@ -39,12 +39,12 @@ def initialize_hass_handler(conn):
     if not conn.config["plugins"].get(config_source):
         return ha_config
 
-    # 统一获取配置
+    # 统一obtenerconfiguración
     plugin_config = conn.config["plugins"][config_source]
     ha_config["base_url"] = plugin_config.get("base_url")
     ha_config["api_key"] = plugin_config.get("api_key")
 
-    # 统一检查API密钥
+    # 统一verificarAPI密钥
     model_key_msg = check_model_key("home_assistant", ha_config.get("api_key"))
     if model_key_msg:
         logger.bind(tag=TAG).error(model_key_msg)

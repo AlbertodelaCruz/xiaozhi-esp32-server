@@ -3,7 +3,7 @@ from typing import Dict, Tuple
 
 # 全局字典，用于存储每个设备的每日输出字数
 _device_daily_output: Dict[Tuple[str, datetime.date], int] = {}
-# 记录最后一次检查的日期
+# 记录最后一次verificar的日期
 _last_check_date: datetime.date = None
 
 

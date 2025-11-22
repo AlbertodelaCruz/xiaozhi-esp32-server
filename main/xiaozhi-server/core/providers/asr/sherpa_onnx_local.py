@@ -46,17 +46,17 @@ class ASRProvider(ASRProviderBase):
         # 确保输出目录存在
         os.makedirs(self.output_dir, exist_ok=True)
 
-        # 初始化模型文件路径
+        # inicializaciónmodeloarchivoruta
         model_files = {
             "model.int8.onnx": os.path.join(self.model_dir, "model.int8.onnx"),
             "tokens.txt": os.path.join(self.model_dir, "tokens.txt"),
         }
 
-        # 下载并检查模型文件
+        # 下载并verificarmodeloarchivo
         try:
             for file_name, file_path in model_files.items():
                 if not os.path.isfile(file_path):
-                    logger.bind(tag=TAG).info(f"正在下载模型文件: {file_name}")
+                    logger.bind(tag=TAG).info(f"ejecutando下载modeloarchivo: {file_name}")
                     model_file_download(
                         model_id="pengzhendong/sherpa-onnx-sense-voice-zh-en-ja-ko-yue",
                         file_path=file_name,
@@ -70,7 +70,7 @@ class ASRProvider(ASRProviderBase):
             self.tokens_path = model_files["tokens.txt"]
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"模型文件处理失败: {str(e)}")
+            logger.bind(tag=TAG).error(f"modeloarchivoprocesamientofalló: {str(e)}")
             raise
 
         with CaptureOutput():
@@ -123,10 +123,10 @@ class ASRProvider(ASRProviderBase):
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """语音转文本主处理逻辑"""
+        """Voz a texto主procesamiento逻辑"""
         file_path = None
         try:
-            # 保存音频文件
+            # guardararchivo de audio
             start_time = time.time()
             if audio_format == "pcm":
                 pcm_data = opus_data
@@ -137,7 +137,7 @@ class ASRProvider(ASRProviderBase):
                 f"音频文件保存耗时: {time.time() - start_time:.3f}s | 路径: {file_path}"
             )
 
-            # 语音识别
+            # Reconocimiento de voz
             start_time = time.time()
             s = self.model.create_stream()
             samples, sample_rate = self.read_wave(file_path)
@@ -151,13 +151,13 @@ class ASRProvider(ASRProviderBase):
             return text, file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Reconocimiento de voz falló: {e}", exc_info=True)
             return "", file_path
         finally:
-            # 文件清理逻辑
+            # archivo清理逻辑
             if self.delete_audio_file and file_path and os.path.exists(file_path):
                 try:
                     os.remove(file_path)
-                    logger.bind(tag=TAG).debug(f"已删除临时音频文件: {file_path}")
+                    logger.bind(tag=TAG).debug(f"Archivo de audio temporal eliminado: {file_path}")
                 except Exception as e:
-                    logger.bind(tag=TAG).error(f"文件删除失败: {file_path} | 错误: {e}")
+                    logger.bind(tag=TAG).error(f"Error al eliminar archivo: {file_path} | error: {e}")

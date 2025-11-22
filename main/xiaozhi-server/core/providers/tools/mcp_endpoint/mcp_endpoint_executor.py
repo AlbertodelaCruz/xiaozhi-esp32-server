@@ -46,7 +46,7 @@ class MCPEndpointExecutor(ToolExecutor):
                 except Exception as e:
                     pass
 
-            # 视觉大模型不经过二次LLM处理
+            # 视觉大modelo不经过二次LLMprocesamiento
             if (
                 resultJson is not None
                 and isinstance(resultJson, dict)
@@ -65,7 +65,7 @@ class MCPEndpointExecutor(ToolExecutor):
             return ActionResponse(action=Action.ERROR, response=str(e))
 
     def get_tools(self) -> Dict[str, ToolDefinition]:
-        """获取所有MCP接入点工具"""
+        """obtener所有MCP接入点工具"""
         if (
             not hasattr(self.conn, "mcp_endpoint_client")
             or not self.conn.mcp_endpoint_client
@@ -87,7 +87,7 @@ class MCPEndpointExecutor(ToolExecutor):
         return tools
 
     def has_tool(self, tool_name: str) -> bool:
-        """检查是否有指定的MCP接入点工具"""
+        """verificar是否有指定的MCP接入点工具"""
         if (
             not hasattr(self.conn, "mcp_endpoint_client")
             or not self.conn.mcp_endpoint_client

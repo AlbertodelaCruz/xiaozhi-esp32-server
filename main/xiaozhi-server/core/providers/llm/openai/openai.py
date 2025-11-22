@@ -50,7 +50,7 @@ class LLMProvider(LLMProviderBase):
 
     @staticmethod
     def normalize_dialogue(dialogue):
-        """自动修复 dialogue 中缺失 content 的消息"""
+        """自动修复 dialogue 中缺失 content 的mensaje"""
         for msg in dialogue:
             if "role" in msg and "content" not in msg:
                 msg["content"] = ""

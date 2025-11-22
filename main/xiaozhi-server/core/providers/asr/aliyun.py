@@ -45,10 +45,10 @@ class AccessToken:
             "Timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "Version": "2019-02-28",
         }
-        # 构造规范化的请求字符串
+        # Construir cadena de solicitud normalizada
         query_string = AccessToken._encode_dict(parameters)
-        # print('规范化的请求字符串: %s' % query_string)
-        # 构造待签名字符串
+        # print('规范化的solicitud字符串: %s' % query_string)
+        # Construir cadena a firmar
         string_to_sign = (
             "GET"
             + "&"
@@ -57,7 +57,7 @@ class AccessToken:
             + AccessToken._encode_text(query_string)
         )
         # print('待签名的字符串: %s' % string_to_sign)
-        # 计算签名
+        # Calcular firma
         secreted_string = hmac.new(
             bytes(access_key_secret + "&", encoding="utf-8"),
             bytes(string_to_sign, encoding="utf-8"),
@@ -65,16 +65,16 @@ class AccessToken:
         ).digest()
         signature = base64.b64encode(secreted_string)
         # print('签名: %s' % signature)
-        # 进行URL编码
+        # Realizar codificación URL
         signature = AccessToken._encode_text(signature)
         # print('URL编码后的签名: %s' % signature)
-        # 调用服务
+        # Llamar al servicio
         full_url = "http://nls-meta.cn-shanghai.aliyuncs.com/?Signature=%s&%s" % (
             signature,
             query_string,
         )
         # print('url: %s' % full_url)
-        # 提交HTTP GET请求
+        # Enviar solicitud HTTP GET
         response = requests.get(full_url)
         if response.ok:
             root_obj = response.json()
@@ -91,8 +91,8 @@ class ASRProvider(ASRProviderBase):
     def __init__(self, config: dict, delete_audio_file: bool):
         super().__init__()
         self.interface_type = InterfaceType.NON_STREAM
-        """阿里云ASR初始化"""
-        # 新增空值判断逻辑
+        """Inicialización ASR de Aliyun"""
+        # Agregar lógica de validación de valores nulos
         self.access_key_id = config.get("access_key_id")
         self.access_key_secret = config.get("access_key_secret")
 
@@ -105,27 +105,27 @@ class ASRProvider(ASRProviderBase):
         self.delete_audio_file = delete_audio_file
 
         if self.access_key_id and self.access_key_secret:
-            # 使用密钥对生成临时token
+            # Usar par de claves para generar token temporal
             self._refresh_token()
         else:
-            # 直接使用预生成的长期token
+            # Usar directamente token de largo plazo pregenerado
             self.token = config.get("token")
             self.expire_time = None
 
-        # 确保输出目录存在
+        # Asegurar que existe directorio de salida
         os.makedirs(self.output_dir, exist_ok=True)
 
     def _refresh_token(self):
-        """刷新Token并记录过期时间"""
+        """Refrescar Token y registrar tiempo de expiración"""
         if self.access_key_id and self.access_key_secret:
             self.token, expire_time_str = AccessToken.create_token(
                 self.access_key_id, self.access_key_secret
             )
             if not expire_time_str:
-                raise ValueError("无法获取有效的Token过期时间")
+                raise ValueError("No se puede obtener tiempo de expiración válido del Token")
 
             try:
-                # 统一转换为字符串处理
+                # Convertir uniformemente a procesamiento de cadena
                 expire_str = str(expire_time_str).strip()
 
                 if expire_str.isdigit():
@@ -134,28 +134,28 @@ class ASRProvider(ASRProviderBase):
                     expire_time = datetime.strptime(expire_str, "%Y-%m-%dT%H:%M:%SZ")
                 self.expire_time = expire_time.timestamp() - 60
             except Exception as e:
-                raise ValueError(f"无效的过期时间格式: {expire_str}") from e
+                raise ValueError(f"Formato de tiempo de expiración inválido: {expire_str}") from e
 
         else:
             self.expire_time = None
 
         if not self.token:
-            raise ValueError("无法获取有效的访问Token")
+            raise ValueError("No se puede obtener Token de acceso válido")
 
     def _is_token_expired(self):
-        """检查Token是否过期"""
+        """Verificar si el Token ha expirado"""
         if not self.expire_time:
-            return False  # 长期Token不过期
-        # 新增调试日志
+            return False  # Token de largo plazo no expira
+        # Agregar logs de depuración
         # current_time = time.time()
         # remaining = self.expire_time - current_time
-        # print(f"Token过期检查: 当前时间 {datetime.fromtimestamp(current_time)} | "
-        #              f"过期时间 {datetime.fromtimestamp(self.expire_time)} | "
-        #              f"剩余 {remaining:.2f}秒")
+        # print(f"Verificación expiración Token: tiempo actual {datetime.fromtimestamp(current_time)} | "
+        #              f"tiempo expiración {datetime.fromtimestamp(self.expire_time)} | "
+        #              f"restante {remaining:.2f}segundos")
         return time.time() > self.expire_time
 
     def _construct_request_url(self) -> str:
-        """构造请求URL，包含参数"""
+        """Construir URL de solicitud con parámetros"""
         request = f"{self.base_url}?appkey={self.app_key}"
         request += f"&format={self.format}"
         request += f"&sample_rate={self.sample_rate}"
@@ -165,16 +165,16 @@ class ASRProvider(ASRProviderBase):
         return request
 
     async def _send_request(self, pcm_data: bytes) -> Optional[str]:
-        """发送请求到阿里云ASR服务"""
+        """Enviar solicitud al servicio ASR de Aliyun"""
         try:
-            # 设置HTTP头
+            # Configurar cabeceras HTTP
             headers = {
                 "X-NLS-Token": self.token,
                 "Content-type": "application/octet-stream",
                 "Content-Length": str(len(pcm_data)),
             }
 
-            # 创建连接并发送请求
+            # Crear conexión y enviar solicitud
             conn = http.client.HTTPSConnection(self.host)
             request_url = self._construct_request_url()
 
@@ -186,56 +186,56 @@ class ASRProvider(ASRProviderBase):
                 ),
             )
 
-            # 获取响应
+            # Obtener respuesta
             response = await loop.run_in_executor(None, conn.getresponse)
             body = await loop.run_in_executor(None, response.read)
             conn.close()
 
-            # 解析响应
+            # Analizar respuesta
             try:
                 body_json = json.loads(body)
                 status = body_json.get("status")
 
                 if status == 20000000:
                     result = body_json.get("result", "")
-                    logger.bind(tag=TAG).debug(f"ASR结果: {result}")
+                    logger.bind(tag=TAG).debug(f"Resultado ASR: {result}")
                     return result
                 else:
-                    logger.bind(tag=TAG).error(f"ASR失败，状态码: {status}")
+                    logger.bind(tag=TAG).error(f"ASR falló, código de estado: {status}")
                     return None
 
             except ValueError:
-                logger.bind(tag=TAG).error("响应不是JSON格式")
+                logger.bind(tag=TAG).error("La respuesta no está en formato JSON")
                 return None
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"ASR请求失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Solicitud ASR falló: {e}", exc_info=True)
             return None
 
     async def speech_to_text(
         self, opus_data: List[bytes], session_id: str, audio_format="opus"
     ) -> Tuple[Optional[str], Optional[str]]:
-        """将语音数据转换为文本"""
+        """Convierte datos de voz a texto"""
         if self._is_token_expired():
-            logger.warning("Token已过期，正在自动刷新...")
+            logger.warning("Token ha expirado, refrescando automáticamente...")
             self._refresh_token()
 
         file_path = None
         try:
-            # 解码Opus为PCM
+            # Decodificar Opus a PCM
             if audio_format == "pcm":
                 pcm_data = opus_data
             else:
                 pcm_data = self.decode_opus(opus_data)
             combined_pcm_data = b"".join(pcm_data)
 
-            # 判断是否保存为WAV文件
+            # Determinar si guardar como archivo WAV
             if self.delete_audio_file:
                 pass
             else:
                 file_path = self.save_audio_to_file(pcm_data, session_id)
 
-            # 发送请求并获取文本
+            # Enviar solicitud y obtener texto
             text = await self._send_request(combined_pcm_data)
 
             if text:
@@ -244,5 +244,5 @@ class ASRProvider(ASRProviderBase):
             return "", file_path
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"语音识别失败: {e}", exc_info=True)
+            logger.bind(tag=TAG).error(f"Reconocimiento de voz falló: {e}", exc_info=True)
             return "", file_path

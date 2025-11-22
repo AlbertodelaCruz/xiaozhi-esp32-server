@@ -34,12 +34,12 @@ class TTSProvider(TTSProviderBase):
         self.pcm_buffer = bytearray()
 
     def tts_text_priority_thread(self):
-        """流式文本处理线程"""
+        """流式文本procesamiento线程"""
         while not self.conn.stop_event.is_set():
             try:
                 message = self.tts_text_queue.get(timeout=1)
                 if message.sentence_type == SentenceType.FIRST:
-                    # 初始化参数
+                    # inicialización参数
                     self.tts_stop_request = False
                     self.processed_chars = 0
                     self.tts_text_buff = []
@@ -55,10 +55,10 @@ class TTSProvider(TTSProviderBase):
                         f"添加音频文件到待播放列表: {message.content_file}"
                     )
                     if message.content_file and os.path.exists(message.content_file):
-                        # 先处理文件音频数据
+                        # 先procesamientoarchivoaudiodatos
                         self._process_audio_file_stream(message.content_file, callback=lambda audio_data: self.handle_audio_file(audio_data, message.content_detail))
                 if message.sentence_type == SentenceType.LAST:
-                    # 处理剩余的文本
+                    # procesamiento剩余的文本
                     self._process_remaining_text_stream(True)
 
             except queue.Empty:
@@ -69,7 +69,7 @@ class TTSProvider(TTSProviderBase):
                 )
 
     def _process_remaining_text_stream(self, is_last=False):
-        """处理剩余的文本并生成语音
+        """procesamiento剩余的文本并生成voz
 
         Returns:
             bool: 是否成功处理了文本
@@ -112,7 +112,7 @@ class TTSProvider(TTSProviderBase):
             return None
 
     async def text_to_speak(self, text, is_last):
-        """流式处理TTS音频，每句只推送一次音频列表"""
+        """流式procesamientoTTSaudio，每句只推送一次audio列表"""
         await self._tts_request(text, is_last)
 
     async def close(self):
@@ -181,7 +181,7 @@ class TTSProvider(TTSProviderBase):
                                 callback=self.handle_opus
                             )
 
-                    # flush 剩余不足一帧的数据
+                    # flush 剩余不足一帧的datos
                     if self.pcm_buffer:
                         self.opus_encoder.encode_pcm_to_opus_stream(
                             bytes(self.pcm_buffer),
@@ -190,16 +190,16 @@ class TTSProvider(TTSProviderBase):
                         )
                         self.pcm_buffer.clear()
 
-                    # 如果是最后一段，输出音频获取完毕
+                    # 如果是最后一段，输出audioobtener完毕
                     if is_last:
                         self._process_before_stop_play_files()
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"TTS请求异常: {e}")
+            logger.bind(tag=TAG).error(f"TTSsolicitud异常: {e}")
             self.tts_audio_queue.put((SentenceType.LAST, [], None))
 
     def to_tts(self, text: str) -> list:
-        """非流式TTS处理，用于测试及保存音频文件的场景
+        """非流式TTSprocesamiento，用于测试及guardararchivo de audio的场景
         Args:
             text: 要转换的文本
         Returns:
@@ -232,9 +232,9 @@ class TTSProvider(TTSProviderBase):
                     )
                     return []
 
-                logger.info(f"TTS请求成功: {text}, 耗时: {time.time() - start_time}秒")
+                logger.info(f"TTSsolicitudexitosamente: {text}, tiempo: {time.time() - start_time}秒")
 
-                # 使用opus编码器处理PCM数据
+                # 使用opus编码器procesamientoPCMdatos
                 opus_datas = []
                 pcm_data = response.content
 
@@ -247,7 +247,7 @@ class TTSProvider(TTSProviderBase):
                     * 2
                 )
 
-                # 分帧处理PCM数据
+                # 分帧procesamientoPCMdatos
                 for i in range(0, len(pcm_data), frame_bytes):
                     frame = pcm_data[i : i + frame_bytes]
                     if len(frame) < frame_bytes:
@@ -263,5 +263,5 @@ class TTSProvider(TTSProviderBase):
                 return opus_datas
 
         except Exception as e:
-            logger.bind(tag=TAG).error(f"TTS请求异常: {e}")
+            logger.bind(tag=TAG).error(f"TTSsolicitud异常: {e}")
             return []

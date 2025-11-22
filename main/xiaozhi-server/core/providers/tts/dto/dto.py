@@ -12,7 +12,7 @@ class SentenceType(Enum):
 class ContentType(Enum):
     # 内容类型
     TEXT = "TEXT"  # 文本内容
-    FILE = "FILE"  # 文件内容
+    FILE = "FILE"  # archivo内容
     ACTION = "ACTION"  # 动作内容
 
 
@@ -31,9 +31,9 @@ class TTSMessageDTO:
         sentence_type: SentenceType,
         # 内容类型
         content_type: ContentType,
-        # 内容详情，一般是需要转换的文本或者音频的歌词
+        # 内容详情，一般是需要转换的文本或者audio的歌词
         content_detail: Optional[str] = None,
-        # 如果内容类型为文件，则需要传入文件路径
+        # 如果内容类型为archivo，则需要传入archivoruta
         content_file: Optional[str] = None,
     ):
         self.sentence_id = sentence_id

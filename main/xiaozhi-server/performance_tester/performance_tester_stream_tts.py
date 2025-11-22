@@ -115,7 +115,7 @@ class StreamTTSPerformanceTester:
                 async with websockets.connect(ws_url, additional_headers=ws_header, max_size=1000000000) as ws:
                     session_id = uuid.uuid4().hex
                     
-                    # 发送会话启动请求
+                    # enviar会话iniciarsolicitud
                     header = bytes([
                         (0b0001 << 4) | 0b0001, 
                         0b0001 << 4 | 0b100,     
@@ -130,7 +130,7 @@ class StreamTTSPerformanceTester:
                     payload = json.dumps({"speaker": speaker}).encode()
                     await ws.send(header + optional + len(payload).to_bytes(4, "big", signed=True) + payload)
                     
-                    # 发送文本
+                    # enviar文本
                     header = bytes([
                         (0b0001 << 4) | 0b0001, 
                         0b0001 << 4 | 0b100,     
@@ -169,7 +169,7 @@ class StreamTTSPerformanceTester:
 
                 start_time = time.time()
                 async with websockets.connect(tts_url) as ws:
-                    # 发送开始请求
+                    # enviarcomenzarsolicitud
                     await ws.send(json.dumps({
                         "task": "tts",
                         "signal": "start"
@@ -179,7 +179,7 @@ class StreamTTSPerformanceTester:
                     if start_response.get("status") != 0:
                         raise Exception("连接失败")
                     
-                    # 发送文本数据
+                    # enviar文本datos
                     await ws.send(json.dumps({
                         "text": text,
                         "spk_id": spk_id,
@@ -187,19 +187,19 @@ class StreamTTSPerformanceTester:
                         "volume": volume
                     }))
                     
-                    # 接收第一个数据块
+                    # recibir第一个datos块
                     first_chunk = await ws.recv()
                     latency = time.time() - start_time
                     latencies.append(latency)
                     
-                    # 发送结束请求
+                    # enviarfinalizarsolicitud
                     end_request = {
                         "task": "tts",
                         "signal": "end"
                     }
                     await ws.send(json.dumps(end_request))
                     
-                    # 确保连接正常关闭
+                    # 确保conexión正常关闭
                     try:
                         await ws.recv()
                     except websockets.exceptions.ConnectionClosedOK:
@@ -278,7 +278,7 @@ class StreamTTSPerformanceTester:
                         if resp.status != 200:
                             raise Exception(f"请求失败: {resp.status}, {await resp.text()}")
                         
-                        # 接收第一个数据块
+                        # recibir第一个datos块
                         async for _ in resp.content.iter_any():
                             latency = time.time() - start_time
                             latencies.append(latency)
@@ -298,7 +298,7 @@ class StreamTTSPerformanceTester:
         
         for i in range(test_count):
             try:
-                # 修正配置节点名称，与配置文件中的XunFeiTTS匹配
+                # 修正configuración节点名称，与configuraciónarchivo中的XunFeiTTS匹配
                 tts_config = self.config["TTS"]["XunFeiTTS"]
                 app_id = tts_config["app_id"]
                 api_key = tts_config["api_key"]
@@ -316,13 +316,13 @@ class StreamTTSPerformanceTester:
                     close_timeout=10,
                     max_size=1000000000
                 ) as ws:
-                    # 构造请求
+                    # 构造solicitud
                     request = self._build_xunfei_request(app_id, text, voice)
-                    # 发送请求后立即计时，确保准确测量从发送文本到接收首块的时间
+                    # enviarsolicitud后立即计时，确保准确测量从enviar文本到recibir首块的时间
                     await ws.send(json.dumps(request))
                     start_time = time.time()
                     
-                    # 等待第一个音频数据块
+                    # 等待第一个audiodatos块
                     first_audio_received = False
                     while not first_audio_received:
                         msg = await asyncio.wait_for(ws.recv(), timeout=10)
@@ -341,7 +341,7 @@ class StreamTTSPerformanceTester:
                             status = audio_payload.get("status", 0)
                             audio_data = audio_payload.get("audio", "")
                             if status == 1 and audio_data:
-                                # 收到第一个音频数据块
+                                # 收到第一个audiodatos块
                                 latency = time.time() - start_time
                                 latencies.append(latency)
                                 first_audio_received = True
@@ -357,7 +357,7 @@ class StreamTTSPerformanceTester:
         host = parsed_url.netloc
         path = parsed_url.path
         
-        # 获取UTC时间，讯飞要求使用RFC1123格式
+        # obtenerUTC时间，讯飞要求使用RFC1123格式
         now = time.gmtime()
         date = time.strftime('%a, %d %b %Y %H:%M:%S GMT', now)
         
@@ -386,7 +386,7 @@ class StreamTTSPerformanceTester:
         return url
     
     def _build_xunfei_request(self, app_id, text, voice):
-        """构建讯飞TTS请求结构"""
+        """构建讯飞TTSsolicitud结构"""
         return {
             "header": {
                 "app_id": app_id,
@@ -431,7 +431,7 @@ class StreamTTSPerformanceTester:
 
 
     def _calculate_result(self, service_name, latencies, test_count):
-        """计算测试结果"""
+        """计算测试resultado"""
         valid_latencies = [l for l in latencies if l > 0]
         if valid_latencies:
             avg_latency = sum(valid_latencies) / len(valid_latencies)
@@ -442,18 +442,18 @@ class StreamTTSPerformanceTester:
         return {"name": service_name, "latency": avg_latency, "status": status}
 
     def _print_results(self, test_text, test_count):
-        """打印测试结果"""
+        """打印测试resultado"""
         if not self.results:
-            print("没有有效的TTS测试结果")
+            print("没有有效的TTS测试resultado")
             return
 
         print(f"\n{'='*60}")
-        print("流式TTS首词延迟测试结果")
+        print("流式TTS首词延迟测试resultado")
         print(f"{'='*60}")
         print(f"测试文本: {test_text}")
         print(f"测试次数: 每个TTS服务测试 {test_count} 次")
 
-        # 排序结果：成功优先，按延迟升序
+        # 排序resultado：exitosamente优先，按延迟升序
         success_results = sorted(
             [r for r in self.results if "成功" in r["status"]],
             key=lambda x: x["latency"]
@@ -465,11 +465,11 @@ class StreamTTSPerformanceTester:
             for r in success_results + failed_results
         ]
 
-        print(tabulate(table_data, headers=["TTS服务", "首词延迟(秒)", "状态"], tablefmt="grid"))
-        print("\n测试说明：测量从发送请求到接收第一个音频数据块的时间，取多次测试平均值")
-        print("- 超时控制: 单个请求最大等待时间为10秒")
-        print("- 错误处理: 无法连接和超时的列为网络错误")
-        print("- 排序规则: 按平均耗时从快到慢排序")
+        print(tabulate(table_data, headers=["TTS服务", "首词延迟(秒)", "estado"], tablefmt="grid"))
+        print("\n测试说明：测量从enviarsolicitud到recibir第一个audiodatos块的时间，取多次测试平均值")
+        print("- timeout控制: 单个solicitud最大等待时间为10秒")
+        print("- errorprocesamiento: 无法conexión和timeout的列为网络error")
+        print("- 排序规则: 按平均tiempo从快到慢排序")
 
 
     async def run(self, test_text=None, test_count=5):
@@ -480,12 +480,12 @@ class StreamTTSPerformanceTester:
             test_count: 每个TTS服务的测试次数
         """
         test_text = test_text or self.test_texts[0]
-        print(f"开始流式TTS首词延迟测试...")
+        print(f"comenzar流式TTS首词延迟测试...")
         print(f"测试文本: {test_text}")
         print(f"每个TTS服务测试次数: {test_count}次")
         
         if not self.config.get("TTS"):
-            print("配置文件中未找到TTS配置")
+            print("configuraciónarchivo中未找到TTSconfiguración")
             return
         
         # 测试每种TTS服务
@@ -516,7 +516,7 @@ class StreamTTSPerformanceTester:
             result = await self.test_xunfei_tts(test_text, test_count)
             self.results.append(result)
         
-        # 打印结果
+        # 打印resultado
         self._print_results(test_text, test_count)
 
 

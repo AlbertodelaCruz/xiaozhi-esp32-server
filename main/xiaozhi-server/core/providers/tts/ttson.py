@@ -59,7 +59,7 @@ class TTSProvider(TTSProviderBase):
 
         resp = requests.request("POST", url, data=payload)
         if resp.status_code != 200:
-            logger.bind(tag=TAG).error(f"TTSON 请求失败: {resp.text}")
+            logger.bind(tag=TAG).error(f"TTSON Solicitud falló: {resp.text}")
             raise Exception(f"{__name__}: TTS请求失败")
         resp_json = resp.json()
         try:

@@ -1,8 +1,8 @@
 def get_system_prompt_for_function(functions: str) -> str:
     """
-    生成系统提示信息
-    :param functions: 可用的函数列表
-    :return: 系统提示信息
+    Generar prompt de sistema
+    :param functions: Lista de funciones disponibles
+    :return: Prompt de sistema
     """
 
     SYSTEM_PROMPT = f"""

@@ -10,7 +10,7 @@ logger = setup_logging()
 
 
 class MCPClient:
-    """设备端MCP客户端，用于管理MCP状态和工具"""
+    """设备端MCP客户端，用于管理MCPestado和工具"""
 
     def __init__(self):
         self.tools = {}  # sanitized_name -> tool_data
